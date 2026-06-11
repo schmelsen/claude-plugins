@@ -1,0 +1,196 @@
+# plg-tasks (v3.0.0, PARA edition)
+
+Task management for Andy with ClickUp as the single source of truth. v2 restructured the
+Technology space into PARA form: system folders are Areas exclusively; projects and
+long-lived workflows are lists inside Area folders; each Area carries an "Inbox" list for
+orphan tasks that fit the Area but no project. v3 rebrands "meatballs" as "systems"
+(vocabulary + registry only; topology unchanged).
+
+Requires the v2 restructure migration to have run (see plg-tasks-v2-spec.md in the
+"Meatball and Task Unification" folder) and the v3 registry rebrand (.meatballs.yaml →
+.systems.yaml, see Registry below). Do NOT run v3 skills against v1 topology or a
+schema 1/2 registry; skills hard-stop on schema mismatch.
+
+Legacy vocabulary: "meatball" = system. Deprecated 2026-06. Skill trigger descriptions
+keep it as a silent alias so old phrasing still fires; never use it in output.
+
+## Topology
+
+```
+Technology space (90114184448)
+├── <Area folder>            = system (PARA Area)
+│   ├── Inbox                = orphans that fit the Area but no project
+│   ├── <project list>       = a project (type: project, has an end)
+│   └── <workflow list>      = ongoing workflow (type: workflow, never archived)
+├── Project Archive          = infrastructure folder; archived project lists dragged here (manual)
+└── Archive (folderless list, 901113935599) = archived TASKS (distinct from Project Archive)
+
+Personal List (901103548796)  = global capture inbox + tasks that fit no Area
+```
+
+- Clarify destinations are three-way: project list, Area Inbox, or Personal List.
+- Area Inbox lists are never capture targets; tasks reach them only via clarify or moves.
+- Folderless lists in Technology are ignored by all skills except the Archive task list.
+- The MCP cannot move or delete lists. Archiving a project = registry flag + a manual
+  drag into Project Archive, prompted and then verified on later runs.
+- Statuses are space-scoped in Technology (verified at v1 migration); new folders and
+  lists inherit them automatically.
+
+## Skills
+
+| Skill | Purpose |
+|---|---|
+| `task-briefing` | Interactive morning briefing. Area / Project display, dual system check (Personal List orphans >= 5; any Area Inbox >= 5). |
+| `task-capture` | Create a raw INBOX task in Personal List. Unchanged from v1. |
+| `task-clarify` | Triage an INBOX task. Q2 is two-level: Area by scope, then project list or Area Inbox (the friction-free default). |
+| `task-update` | Modify a task. Daily-log hook on done; project archive hook when a project list empties. |
+| `task-stale-review` | Walk stale tasks one at a time; Inbox tasks get a "file to project?" check. |
+| `task-sweep-connectors` | Sweep Gmail/Calendar/Drive into INBOX tasks. Hints stay flat Area-level slugs. Unchanged from v1. |
+| `task-blacklist` | Manage sweep blacklist `.sweep-blacklist.yaml`. Unchanged from v1. |
+| `system-maker` | Manage Areas and projects: strict-bar Area proposals, substance-tested project proposals, tier 1 orphan review, tier 2 per-Area inbox review, task migration, project/Area archiving, drift onboarding, registry schema 3. Formerly meatball-maker. |
+
+The Priority Universe dashboard is a separate Cowork artifact, not a plugin component.
+v3 dashboard renders each system as a star (color temperature = freshness) with its
+project/workflow lists as orbiting planets; Inbox lists render as barren gray planets;
+Personal List and Project Archive are never rendered.
+
+## Registry schema 3 (.systems.yaml)
+
+Schema 3 = schema 2 with three renames: file `.meatballs.yaml` → `.systems.yaml`,
+top-level key `meatballs:` → `systems:`, infrastructure flag `system:` →
+`infrastructure:` (renamed to avoid colliding with the new vocabulary). Entry shape is
+otherwise identical. Pre-rebrand registry preserved as `.meatballs.yaml.v2-backup`.
+
+```yaml
+schema: 3
+systems:
+  - name: AI platform
+    folder_id: "90118043054"
+    inbox_list_id: "901113931135"
+    scope: Evaluation, rollout, and governance of AI tooling.
+    created: 2026-01-15
+    projects:
+      - name: Cowork rollout
+        list_id: "901114000001"
+        type: project       # project | workflow
+        scope: Get Cowork deployed to all PLG staff.
+        created: 2026-06-15
+        # archived: <date>
+  - name: Project Archive
+    folder_id: "..."
+    infrastructure: true
+declined: []                # entries carry level: area | project (+ area name)
+```
+
+Fit-matching judges scope sentences at both levels. Archived entries persist forever as
+the historical record, excluded from fit-matching and migration. Creation bars: Areas
+need an ongoing responsibility no existing scope covers even loosely (substance alone
+insufficient); projects need misfit vs sibling project scopes plus the substance test;
+Area Inbox is always the no-friction fallback.
+
+## ClickUp topology constants
+
+- Workspace: `9011145862`
+- Capture inbox: "Personal List" `901103548796` in Andy Nelsen's Space `90110749748`
+  (private; the MCP cannot enumerate this space, but direct list/task access by ID works)
+- Areas: folders in the Technology space `90114184448`
+- Archive (tasks): list ID in `.clickup-config.yaml`. Never hard-delete.
+- Andy's ClickUp user ID: `75395581`
+
+Task universe (briefing, stale review, dedupe): all tasks in Personal List plus all lists
+in Technology Area folders, excluding the Project Archive folder and archived projects.
+
+## Status and field mapping
+
+Unchanged from v1.x:
+
+- `INBOX`: the list's default "to do" status, renamed.
+- `ACTIVE`, `BLOCKED`, `SOMEDAY`: custom statuses in the **Active** group.
+- `DONE`: custom status in the **Done** group. Done-group tasks set `date_done`, are not
+  considered overdue, and remain open for `include_closed: false` queries. Skills must
+  select open tasks with an explicit `statuses: ["INBOX", "ACTIVE", "BLOCKED", "SOMEDAY"]`
+  filter, never by `include_closed: false` alone.
+- `Complete` (ClickUp's mandatory Closed status): never set by skills; treat as
+  DONE-equivalent when the user closed it in the UI.
+
+Description template used by all skills:
+
+```markdown
+## Why
+
+<one or two sentences>
+
+## Next action
+
+<concrete next physical action>
+
+## Waiting on
+
+- <blocker>            (section present only when blocked)
+```
+
+Swept tasks additionally start their description with metadata lines:
+
+```
+Source: <thread subject / meeting title / file title> (<gmail|calendar|drive>)
+Source date: YYYY-MM-DD
+Project hint: <area-level slug>
+```
+
+## Local files (vault, not task state)
+
+Directory: `/Users/andynelsen/Documents/Brian/10 Tasks/`
+
+- `.clickup-config.yaml`: runtime config (`archive_list_id`, `andy_user_id`,
+  `last_reviewed_field_name`). Skills read it at start; if missing, fail with a pointer
+  to MIGRATION.md.
+- `.sweep-blacklist.yaml`: sweep blacklist (managed by task-blacklist).
+- `.systems.yaml`: registry, schema 3 (managed by system-maker; read by task-clarify,
+  task-briefing, task-update, task-stale-review).
+- `.meatballs.yaml.v2-backup`: pre-rebrand schema 2 registry snapshot (rollback).
+- `.meatballs.yaml.v1-backup`: pre-restructure registry snapshot (rollback).
+- `.sweep.log`: append-only sweep audit log.
+- `.clickup-queue.md`: capture fallback queue (flush rules in task-capture Step 3).
+- `.migration-manifest.txt`: rollback index, appended by both the v1 vault import and the
+  v2 restructure.
+
+State lives in the vault, never in the plugin folder: the plugin directory is a read-only
+cache replaced wholesale on every update.
+
+## MCP notes (learned by probing, do not assume otherwise)
+
+- Tool prefix: `mcp__308e1c10-6390-455b-8516-d058aea4b668__clickup_*`.
+- `clickup_filter_tasks` returns only: id, name, status, url, priority, assignees, tags,
+  due_date, list. Use `clickup_get_task` for custom fields and descriptions.
+- `clickup_get_workspace_hierarchy` returns a nested tree:
+  `{hierarchy: {root: {children: [{type: "space", children: [{type: "folder", children:
+  [{type: "list"}]}]}]}}}`. Folderless lists appear as direct space children.
+- `clickup_update_task` / `clickup_create_task` accept `custom_fields: [{id, value}]`;
+  date values as `YYYY-MM-DD` strings. Discover the "Last reviewed" field ID per list at
+  runtime via `clickup_get_custom_fields`.
+- There is NO move-list or delete-list operation. Lists change folders only via manual UI
+  drag. Plan around this; never promise otherwise.
+- `clickup_create_task` `tags` requires tags to already exist in the space.
+- Task creation date cannot be backdated; sweep stores the source date in the description.
+- No checklist tools; blockers go in the `## Waiting on` description section.
+- The connector intermittently times out. Retry once before declaring failure.
+
+## Integration with plg-log
+
+`task-update` calls into the `daily-log` skill (plg-log plugin) when a task transitions
+to DONE, offering to log the completion. Opt out per task with the `no-log` tag.
+
+## History
+
+- v3.0.1: system-maker rename support. Explicit rename mode ("rename X to Y":
+  ClickUp rename + registry `name`/`renamed_from` update) and drift-detection name sync
+  for renames done in the ClickUp UI. Inbox lists and archived entries are never renamed.
+- v3.0.0: rebrand meatballs → systems. Registry schema 3 (`.systems.yaml`, key
+  `systems:`, flag `infrastructure:`), meatball-maker → system-maker, all copy rewritten;
+  "meatball" survives only as a silent trigger alias. Priority Universe dashboard
+  (star/planet motif) replaces the meatball dashboard.
+- v2.0.0: PARA restructure (Areas/projects/Inboxes, registry schema 2, satellite
+  dashboard, Project Archive).
+- v1.2.0: meatball-maker migration mode + archiving.
+- v1.x: ClickUp back-end (replaced vault-resident v0.2.x). MIGRATION.md documents the
+  one-time vault → ClickUp import and the status/field setup that v2 still relies on.

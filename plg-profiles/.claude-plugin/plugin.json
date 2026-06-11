@@ -1,0 +1,9 @@
+{
+  "name": "plg-profiles",
+  "version": "0.1.0",
+  "description": "Employee and vendor profile creation for the PLG Obsidian vault. Pulls context from Gmail, Drive, ClickUp; writes structured profile records into the vault.",
+  "author": {
+    "name": "Andy Nelsen"
+  },
+  "keywords": ["profiles", "employee", "vendor", "obsidian", "plg"]
+}

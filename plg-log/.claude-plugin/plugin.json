@@ -1,0 +1,9 @@
+{
+  "name": "plg-log",
+  "version": "0.1.0",
+  "description": "Daily accomplishment log for the PLG Obsidian vault. Appends structured entries to the `## Log` section of Daily Notes, with chat capture, end-of-day connector sweep, and task-completion hook.",
+  "author": {
+    "name": "Andy Nelsen"
+  },
+  "keywords": ["log", "daily", "obsidian", "plg", "accomplishments"]
+}

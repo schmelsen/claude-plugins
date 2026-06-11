@@ -1,0 +1,9 @@
+{
+  "name": "plg-meetings",
+  "version": "0.1.0",
+  "description": "Meeting agenda management backed by Google Drive and Google Calendar. Add agenda items ad hoc from any chat context; the skill resolves the meeting, finds or creates a per-meeting agenda doc in /Meeting Agendas/, groups items by theme, and handles meetings you don't own via a sidecar index.",
+  "author": {
+    "name": "Andy Nelsen"
+  },
+  "keywords": ["meetings", "agenda", "google-drive", "google-calendar", "plg"]
+}

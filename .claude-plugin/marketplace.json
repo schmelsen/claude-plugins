@@ -1,0 +1,32 @@
+{
+  "name": "plg",
+  "owner": {
+    "name": "Andy Nelsen",
+    "email": "andy@portlandleathergoods.com"
+  },
+  "metadata": {
+    "description": "Andy's personal PLG plugins: task management, daily logging, profiles, and meeting agendas."
+  },
+  "plugins": [
+    {
+      "name": "plg-tasks",
+      "source": "./plg-tasks",
+      "description": "ClickUp-backed task management, PARA edition: briefing, capture, two-level clarify, stale review, connector sweep, update, sweep blacklist, and system/project management."
+    },
+    {
+      "name": "plg-log",
+      "source": "./plg-log",
+      "description": "Accomplishment logging to the Log section of Obsidian Daily Notes."
+    },
+    {
+      "name": "plg-profiles",
+      "source": "./plg-profiles",
+      "description": "Employee and vendor profiles in the PLG Obsidian vault."
+    },
+    {
+      "name": "plg-meetings",
+      "source": "./plg-meetings",
+      "description": "Meeting agenda capture into per-meeting Google Docs."
+    }
+  ]
+}

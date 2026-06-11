@@ -1,0 +1,23 @@
+{
+  "skill_name": "vendor-profile",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add a new vendor to my vault called 'KloudStax'. Search Gmail, Google Drive, and ClickUp for any information about them and use it to fill out the profile.",
+      "expected_output": "A new vendor directory at 30 Areas/Vendors/kloudstax/ containing KloudStax.md, populated with whatever info is found in Gmail/Drive/ClickUp. Frontmatter includes last_automated_update. Profile added to _Vendors.md index.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Update the Bounteous vendor profile. Search for any new emails, Drive files, or ClickUp tasks since the last time it was updated.",
+      "expected_output": "Reads last_automated_update from Bounteous.md frontmatter. Searches Gmail after that date, Drive, and ClickUp for new content. Prepends any new Log entries, updates contacts/issues if needed, updates last_automated_update to now.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Create a vendor profile for 'Shopify'. They're one of our software vendors.",
+      "expected_output": "New directory 30 Areas/Vendors/shopify/ with Shopify.md. Skill searches Gmail, Drive, ClickUp for Shopify-related content. Profile populated with what's found. last_automated_update set. Added to _Vendors.md.",
+      "files": []
+    }
+  ]
+}
