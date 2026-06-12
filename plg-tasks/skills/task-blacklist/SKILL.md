@@ -122,7 +122,7 @@ Always confirm the inferred scope in the success message.
 
 ## Edge cases
 
-- Pattern matches a current open ClickUp task name (check via `clickup_filter_tasks` over the task universe with `statuses: ["INBOX", "ACTIVE", "BLOCKED", "SOMEDAY"]`): warn before adding. "Heads up, `<pattern>` matches your open task '<name>'. Future sweeps will skip similar items. Proceed?"
+- Pattern matches a current open ClickUp task name (check via `clickup_filter_tasks` over the task universe with `statuses: ["inbox", "active", "blocked", "someday"]`, lowercase per the SPEC.md status convention): warn before adding. "Heads up, `<pattern>` matches your open task '<name>'. Future sweeps will skip similar items. Proceed?"
 - Same pattern, different scope: allowed.
 - "Ignore everything from X" where X is a real colleague: trust the user; the list command makes audits easy.
 - YAML won't parse after hand-editing: show the parse error plainly, don't repair silently. Offer to back up as `.sweep-blacklist.yaml.broken-<date>` and start fresh.

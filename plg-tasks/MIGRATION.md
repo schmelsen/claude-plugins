@@ -142,3 +142,33 @@ v3.0.0 renamed the vocabulary: "meatball" → "system". Registry changes, applie
 Content is otherwise 1:1. Rollback: restore `.meatballs.yaml` from the v2 backup and
 reinstall plg-tasks v2.0.0. system-maker offers this migration automatically when it
 finds a schema 2 registry.
+
+## v4 unification (2026-06-12)
+
+One-time steps for the v4.0.0 release (gmail-triage absorbed as task-sweep-gmail).
+Claude executes 1-3 on the first task-sweep-gmail run if not yet done; 4-5 are manual.
+
+1. **Move Gmail state into the task state directory:**
+   - `/Users/andynelsen/Documents/Brian/Inbox/preferences.md` →
+     `/Users/andynelsen/Documents/Brian/10 Tasks/.gmail-preferences.md`
+   - `/Users/andynelsen/Documents/Brian/Inbox/triage-state.json` →
+     `/Users/andynelsen/Documents/Brian/10 Tasks/.gmail-triage-state.json`, dropping the
+     `last_digest_message_id` field and per-thread `resolved` flags (digest and
+     re-surfacing retired). Leave the originals in place suffixed `.v3-backup`.
+2. **Import leftover `_inbox.md` lines:** every unchecked `- [P1]`/`- [P2]` line becomes
+   a ClickUp INBOX task in Personal List with metadata (`Source: <subject> (gmail)`,
+   `Source date:` from the triaged date, `Tier:`, `Thread:` link). Dedupe against the
+   open corpus first. Flip imported lines to `- [x] ... → clickup`.
+3. **Retire `_inbox.md`:** prepend a header note: "Retired 2026-06-12. All capture goes
+   to ClickUp (plg-tasks v4). Kept as history." No skill writes to it again.
+4. **Manual, Gmail:** the `! P1 Now`, `! P2 Soon`, `P3 Reference`, `P4 Noise` labels are
+   abandoned in place. Delete them in Gmail settings whenever convenient; v4 never
+   applies them.
+5. **Manual, Settings > Capabilities:** after installing plg-tasks v4.0.0, uninstall
+   the standalone `gmail-triage` and standalone `task-sweep-connectors` skills (both
+   superseded; leaving them installed causes duplicate triggers). Update the scheduled
+   tasks: retire the 9am/12pm/3pm triage schedule, add 8:30am and 1pm weekday
+   task-sweep-gmail runs.
+
+Rollback: restore the two `.v3-backup` state files to their old names and reinstall
+the standalone gmail-triage skill from git history (tag pre-v4).

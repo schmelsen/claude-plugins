@@ -1,4 +1,8 @@
-# plg-tasks (v3.0.0, PARA edition)
+# plg-tasks (v4.0.0, unified edition)
+
+System-wide terminology, data flows, and shared API conventions live in SPEC.md, the
+authoritative spec for all nine skills. This README covers topology and operational
+reference. When they disagree, SPEC.md wins.
 
 Task management for Andy with ClickUp as the single source of truth. v2 restructured the
 Technology space into PARA form: system folders are Areas exclusively; projects and
@@ -45,7 +49,8 @@ Personal List (901103548796)  = global capture inbox + tasks that fit no Area
 | `task-clarify` | Triage an INBOX task. Q2 is two-level: Area by scope, then project list or Area Inbox (the friction-free default). |
 | `task-update` | Modify a task. Daily-log hook on done; project archive hook when a project list empties. |
 | `task-stale-review` | Walk stale tasks one at a time; Inbox tasks get a "file to project?" check. |
-| `task-sweep-connectors` | Sweep Gmail/Calendar/Drive into INBOX tasks. Hints stay flat Area-level slugs. Unchanged from v1. |
+| `task-sweep-connectors` | Sweep Calendar/Drive into INBOX tasks with incremental windows. Delegates Gmail to task-sweep-gmail via the coverage gap-check. |
+| `task-sweep-gmail` | Gmail arm of the sweep (formerly standalone gmail-triage). Classifies internally (P1-P4), creates raw INBOX tasks, marks noise read, learns preferences. No labels, drafts, or digests. Scheduled 8:30am/1pm weekdays. |
 | `task-blacklist` | Manage sweep blacklist `.sweep-blacklist.yaml`. Unchanged from v1. |
 | `system-maker` | Manage Areas and projects: strict-bar Area proposals, substance-tested project proposals, tier 1 orphan review, tier 2 per-Area inbox review, task migration, project/Area archiving, drift onboarding, registry schema 3. Formerly meatball-maker. |
 
@@ -108,8 +113,10 @@ Unchanged from v1.x:
 - `ACTIVE`, `BLOCKED`, `SOMEDAY`: custom statuses in the **Active** group.
 - `DONE`: custom status in the **Done** group. Done-group tasks set `date_done`, are not
   considered overdue, and remain open for `include_closed: false` queries. Skills must
-  select open tasks with an explicit `statuses: ["INBOX", "ACTIVE", "BLOCKED", "SOMEDAY"]`
-  filter, never by `include_closed: false` alone.
+  select open tasks with an explicit statuses filter, never by `include_closed: false`
+  alone, and must pass status names lowercase (`["inbox", "active", "blocked",
+  "someday"]`): `clickup_filter_tasks` matches case-sensitively against the workspace's
+  lowercase names. See SPEC.md for the full convention including the zero-count guard.
 - `Complete` (ClickUp's mandatory Closed status): never set by skills; treat as
   DONE-equivalent when the user closed it in the UI.
 
@@ -150,6 +157,8 @@ Directory: `/Users/andynelsen/Documents/Brian/10 Tasks/`
 - `.meatballs.yaml.v2-backup`: pre-rebrand schema 2 registry snapshot (rollback).
 - `.meatballs.yaml.v1-backup`: pre-restructure registry snapshot (rollback).
 - `.sweep.log`: append-only sweep audit log.
+- `.gmail-triage-state.json`: task-sweep-gmail incremental marker + thread dedupe ledger.
+- `.gmail-preferences.md`: task-sweep-gmail classification rules, VIP list, correction log.
 - `.clickup-queue.md`: capture fallback queue (flush rules in task-capture Step 3).
 - `.migration-manifest.txt`: rollback index, appended by both the v1 vault import and the
   v2 restructure.
@@ -182,6 +191,13 @@ to DONE, offering to log the completion. Opt out per task with the `no-log` tag.
 
 ## History
 
+- v4.0.0 (2026-06-12): unification. gmail-triage absorbed as task-sweep-gmail (labels,
+  drafts, digest removed; raw ClickUp capture + noise mark-read + learning retained);
+  task-sweep-connectors drops Gmail, gains incremental windows and the Gmail coverage
+  gap-check (repo synced to the production-hardened behavior); lowercase status
+  convention and zero-count guard enforced across all skills; session caches for
+  hierarchy and field IDs; Gmail state moved to 10 Tasks/ dotfiles; _inbox.md retired;
+  SPEC.md added as the authoritative system specification.
 - v3.0.1: system-maker rename support. Explicit rename mode ("rename X to Y":
   ClickUp rename + registry `name`/`renamed_from` update) and drift-detection name sync
   for renames done in the ClickUp UI. Inbox lists and archived entries are never renamed.

@@ -27,8 +27,9 @@ answers with a number (1-4) per task; the skill handles the ClickUp changes.
 ## Pre-flight
 
 1. `clickup_filter_tasks` for ACTIVE tasks across the universe (`list_ids:
-   ["901103548796"]` and `space_ids: ["90114184448"]`). Exclude tasks in lists under the
-   Project Archive folder and in archived projects' lists.
+   ["901103548796"]` and `space_ids: ["90114184448"]`, `statuses: ["active"]`, lowercase
+   per the SPEC.md status convention, zero-count guard applies). Exclude tasks in lists
+   under the Project Archive folder and in archived projects' lists.
 2. `clickup_get_task` on each candidate (parallel) to read the "Last reviewed" custom
    field, description, and recent context. Tasks with no "Last reviewed" value count as
    stale (treat the creation date as the review date if you need an age number).

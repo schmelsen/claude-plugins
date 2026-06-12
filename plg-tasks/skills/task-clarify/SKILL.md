@@ -31,13 +31,16 @@ focused interview, then apply.
 
 1. Identify the target task. If the user named it, find it via `clickup_search` or by
    filtering Personal List for INBOX status (`clickup_filter_tasks`,
-   `list_ids: ["901103548796"]`, `statuses: ["INBOX"]`). If ambiguous, list matches and ask.
+   `list_ids: ["901103548796"]`, `statuses: ["inbox"]`, lowercase per the SPEC.md status
+   convention). If ambiguous, list matches and ask.
 2. `clickup_get_task` on it: you need the description (sweep metadata lines) and creation date.
 3. Load the registry. Schema != 3: stop; if it's the schema 2 shape (key `meatballs:`),
    offer system-maker's in-place registry migration, otherwise point to the v2 migration
-   runbook. Cache the Area/project tree (names, scopes, list ids) for the session. If the
-   live hierarchy shows folders or lists with no registry entry, system-maker's drift
-   onboarding applies before the clarify proceeds.
+   runbook. Cache the Area/project tree (names, scopes, list ids) for the session. The
+   live hierarchy (`clickup_get_workspace_hierarchy`) is fetched at most once per session
+   and shared with system-maker (SPEC.md hierarchy cache). If it shows folders or lists
+   with no registry entry, system-maker's drift onboarding applies before the clarify
+   proceeds.
 
 ## Trimmed interview (default)
 
@@ -52,7 +55,7 @@ renewal'. Use that, or rename it?"
 ### Q2: Area, then project (two-level)
 
 **Level 1, Area.** Check the description for a `Project hint: <slug>` line (stamped by
-task-sweep-connectors); hints are Area-level. Map the hint to the closest Area by scope
+task-sweep-connectors or task-sweep-gmail); hints are Area-level. Map the hint to the closest Area by scope
 sentence and recommend it. No hint: recommend the most plausible Area from registry
 scopes, or "stays personal" if nothing fits. Fit-match against Area scope sentences, not
 names. No Area fits without semantic stretching → invoke `system-maker` inline mode
@@ -71,7 +74,9 @@ Archived Areas and projects are never destinations.
 ### Q3: Priority
 
 Recommend `normal` (P2) by default; `high` if the text has urgency signals ("urgent",
-"asap", "by Friday"). Map: P0=urgent, P1=high, P2=normal, P3=low.
+"asap", "by Friday") or the description carries `Tier: P1` (stamped by task-sweep-gmail:
+a direct work request made of Andy). Map: P0=urgent, P1=high, P2=normal, P3=low. Email
+tiers are signal, not a mapping; recommend, don't auto-set.
 
 ### Q4: Due date
 
@@ -106,11 +111,12 @@ Once the interview is done, in this order:
    - `priority`: mapped value
    - `due_date`: if set
    - `markdown_description`: the standard template below. Preserve any `Source:` /
-     `Source date:` metadata lines from the sweep at the top. Drop the `Project hint:`
-     line (consumed).
+     `Source date:` / `Thread:` metadata lines from the sweep at the top. Drop the
+     `Project hint:` and `Tier:` lines (consumed).
    - `custom_fields`: set "Last reviewed" to today. Discover the field ID via
-     `clickup_get_custom_fields` on the destination list; if missing there, skip and warn
-     once per session.
+     `clickup_get_custom_fields` on the destination list, at most once per list per
+     session (SPEC.md field-ID memoization); if missing there, skip and warn once per
+     session.
 
    ```markdown
    ## Why

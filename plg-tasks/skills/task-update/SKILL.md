@@ -39,8 +39,9 @@ The user refers to tasks by partial title ("the vendor renewal one"). To find it
 Every operation below also does both of these unless stated otherwise:
 
 - Set the "Last reviewed" custom field to today (`clickup_update_task` `custom_fields`;
-  discover the field ID on the task's list via `clickup_get_custom_fields`; if the field
-  doesn't exist on that list, skip it and warn once per session).
+  discover the field ID on the task's list via `clickup_get_custom_fields`, at most once
+  per list per session per SPEC.md field-ID memoization; if the field doesn't exist on
+  that list, skip it and warn once per session).
 - Append a comment recording what happened (`clickup_create_task_comment`). Comments are
   the task's log; one comment per event, terse, no date prefix needed.
 

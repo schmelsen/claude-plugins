@@ -24,6 +24,7 @@ ClickUp as the user answers.
 - Personal List (inbox): `901103548796`
 - Technology space (Area folders): `90114184448`
 - Sweep audit log: `/Users/andynelsen/Documents/Brian/10 Tasks/.sweep.log`
+- Gmail coverage marker: `/Users/andynelsen/Documents/Brian/10 Tasks/.gmail-triage-state.json` (written by `task-sweep-gmail`)
 - Fallback queue: `/Users/andynelsen/Documents/Brian/10 Tasks/.clickup-queue.md`
 - Config file: `/Users/andynelsen/Documents/Brian/10 Tasks/.clickup-config.yaml` (holds `archive_list_id` for the drop-at-triage action)
 - System registry: `/Users/andynelsen/Documents/Brian/10 Tasks/.systems.yaml` (schema 3)
@@ -40,25 +41,32 @@ them on next touch).
 
 Gather the data before talking. Batch independent calls in one message.
 
-1. `clickup_filter_tasks` over the task universe (`list_ids: ["901103548796"]` and
-   `space_ids: ["90114184448"]` in two calls), `statuses: ["INBOX", "ACTIVE", "BLOCKED",
-   "SOMEDAY"]`. Filter by explicit statuses, not `include_closed: false`: DONE is a
-   Done-group status and would otherwise leak into the open set. Exclude tasks in lists
-   under the Project Archive folder (`infrastructure: true` in the registry) and in
-   folderless lists other than Personal List's own space.
-2. `clickup_filter_tasks` with `include_closed: true`, `date_done_from: <yesterday>` for
+1. Gmail coverage check. Read `last_run_iso` from `.gmail-triage-state.json`. If the
+   scheduled 8:30am `task-sweep-gmail` run has not happened today (marker older than
+   today 8:30, or file missing), invoke `task-sweep-gmail` in task-only mode now so
+   fresh email tasks land before inbox triage. One line to the user: "Covering this
+   morning's Gmail first." Skip silently when covered.
+2. `clickup_filter_tasks` over the task universe (`list_ids: ["901103548796"]` and
+   `space_ids: ["90114184448"]` in two calls), `statuses: ["inbox", "active", "blocked",
+   "someday"]`. Lowercase per the SPEC.md status convention: the filter matches
+   case-sensitively against the workspace's lowercase names; uppercase silently returns
+   zero. Filter by explicit statuses, not `include_closed: false`: DONE is a Done-group
+   status and would otherwise leak into the open set. Zero-count guard per SPEC.md.
+   Exclude tasks in lists under the Project Archive folder (`infrastructure: true` in
+   the registry) and in folderless lists other than Personal List's own space.
+3. `clickup_filter_tasks` with `include_closed: true`, `date_done_from: <yesterday>` for
    the wins section.
-3. For INBOX tasks (triage) and BLOCKED/ACTIVE tasks where you'll need staleness or
+4. For INBOX tasks (triage) and BLOCKED/ACTIVE tasks where you'll need staleness or
    descriptions: `clickup_get_task` each, in parallel. Inbox aging: use the `Source date:`
    description line when present, else the task's creation date. Staleness: the "Last
    reviewed" custom field.
-4. If `.clickup-queue.md` has unflushed lines, flush them into INBOX tasks now (same rules
+5. If `.clickup-queue.md` has unflushed lines, flush them into INBOX tasks now (same rules
    as task-capture Step 3) and fold them into triage.
-5. Load the registry for Area/project name resolution and the system check. Schema != 3:
+6. Load the registry for Area/project name resolution and the system check. Schema != 3:
    pause; if it's the schema 2 shape (key `meatballs:`), the v3 rebrand hasn't run, so
    offer system-maker's in-place registry migration; otherwise point to the v2 migration
    runbook. Either way, brief without the system check.
-6. Compute today's date and reference points (yesterday, 7 days ago, 8 days ago, 14 days ago).
+7. Compute today's date and reference points (yesterday, 7 days ago, 8 days ago, 14 days ago).
 
 If filter calls show statuses outside the canonical set (a list missing the custom
 statuses), pause and tell the user which list needs setup before the briefing can cover

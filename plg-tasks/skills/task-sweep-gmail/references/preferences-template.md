@@ -1,18 +1,20 @@
-# Inbox Triage Preferences
+# Gmail Sweep Preferences
 
-This file is read at the start of every triage run and updated over time. Edit it directly any time; the agent also appends to it from your digest corrections.
+Read at the start of every task-sweep-gmail run and updated over time. Edit directly
+any time; the skill also appends from corrections Andy gives in chat.
 
 ## Settings
 
 ```yaml
-p2_to_tasks: true        # set false to keep P2 out of the task inbox (digest-only)
+p2_to_tasks: true        # set false to keep P2 emails out of ClickUp (P1 only)
 backlog_cap: 100         # max threads triaged in one run
-surface_on_tie: true     # when unsure, P2 (surface) rather than P4 (bury)
+surface_on_tie: true     # when unsure, P2 (task candidate) rather than P4 (bury)
 ```
 
 ## VIP never-bury list
 
-These senders are never P4. Worst case P2. Match on name or known email address.
+These senders are never P4 and never marked read. Worst case P2. Match on name or
+known email address.
 
 - MacCoy Merkley
 - Lindsay Kidd
@@ -36,6 +38,6 @@ Learned generalizations about bulk senders, newsletters, and patterns.
 
 ## Correction log
 
-Every time Andy overrules a triage call, record it: date, what happened, the lesson.
+Every time Andy overrules a classification, record it: date, what happened, the lesson.
 
 <!-- 2026-06-09 — buried an Endeavour message as P4, was important → Endeavour is VIP context, surface as P2 minimum -->

@@ -87,7 +87,9 @@ content.
    `.meatballs.yaml.v2-backup`). Any other shape (schema 1, malformed): point to the v2
    migration runbook (plg-tasks-v2-spec.md). Do not backfill or improvise.
 2. **Drift detection.** Fetch the Technology hierarchy (`clickup_get_workspace_hierarchy`,
-   `space_ids: ["90114184448"]`, depth 2). Ignore folderless lists entirely. Then:
+   `space_ids: ["90114184448"]`, depth 2), reusing a hierarchy already fetched this
+   session (SPEC.md hierarchy cache; e.g. by task-clarify); refetch only after a
+   structural write. Ignore folderless lists entirely. Then:
    - Folder with no registry entry: created manually. Onboard as an Area: propose a scope
      sentence (peek at its tasks), user confirms or corrects, write the entry. If it has
      no "Inbox" list, offer to create one (`clickup_create_list_in_folder`); a registered
@@ -153,8 +155,9 @@ Keep it to one exchange. The user is mid-triage; don't open a sub-interview.
 
 ## Mode 2, tier 1: system review (Personal List orphans)
 
-1. **Orphan pool:** `clickup_filter_tasks` on Personal List, `statuses: ["ACTIVE",
-   "SOMEDAY"]`. Clarified-but-personal tasks. INBOX status excluded (not yet clarified).
+1. **Orphan pool:** `clickup_filter_tasks` on Personal List, `statuses: ["active",
+   "someday"]` (lowercase per the SPEC.md status convention). Clarified-but-personal
+   tasks. INBOX status excluded (not yet clarified).
 2. **Cluster** against registry scopes (both levels) and against each other. Buckets:
    - **Re-file candidates:** orphans that fit an existing Area. Sub-resolve each: fits a
      project's scope → propose moving to that project list; fits the Area but no project
@@ -175,7 +178,8 @@ Triggered by "review the <Area> inbox", "carve projects out of <Area>", or the b
 hook. Also the standard post-migration sorting flow.
 
 1. Resolve the Area from the registry. `clickup_filter_tasks` on its `inbox_list_id`,
-   `statuses: ["ACTIVE", "SOMEDAY", "BLOCKED"]`.
+   `statuses: ["active", "someday", "blocked"]` (lowercase per the SPEC.md status
+   convention).
 2. Cluster the inbox tasks: against the Area's existing project scopes (re-file
    candidates) and against each other (new project candidates, 2+ tasks or one passing
    strict substance). Suppress declined themes scoped to this Area.
