@@ -39,6 +39,8 @@ Valid scopes:
 - `gmail_sender`
 - `calendar_title`
 - `drive_title`
+- `slack_channel` (Slack channel name a mention/message came from, e.g. `#random`)
+- `slack_dm` (Slack DM sender: display name or user ID)
 - `clickup_name` (legacy; retained for compatibility but unused since v1.0.0, when ClickUp stopped being a sweep source)
 - `bullet_text` (backstop on extracted item text)
 - `any` (apply at every layer)
@@ -94,7 +96,7 @@ Triggered by "show the blacklist", "what am I ignoring", etc.
 # Each entry has:
 #   pattern: the string or /regex/ to match
 #   scope: one of [gmail_subject, gmail_sender, calendar_title, drive_title,
-#                  clickup_name, bullet_text, any]
+#                  slack_channel, slack_dm, clickup_name, bullet_text, any]
 #          clickup_name is legacy (ClickUp is no longer a sweep source).
 #   reason: why this is ignored (so future-you knows whether it still applies)
 #   added: ISO date the entry was added
@@ -108,6 +110,8 @@ entries: []
 - "ignore **emails from** X" or X contains @/domain → `gmail_sender`
 - "ignore the **X meeting**" or "X **invite**" → `calendar_title`
 - "ignore **notes from** X" or "X **doc**" → `drive_title`
+- "ignore the **#X channel**" or "X **Slack channel**" → `slack_channel`
+- "ignore **Slack DMs from** X" or "**DMs from** X" → `slack_dm`
 - "ignore **anything about** X" / "X **everywhere**" → `any`
 - No qualifier → ask.
 

@@ -94,12 +94,35 @@ Maria asking for current contract terms", not "look into the contract".
 If the user can't articulate one in two tries, offer: "This might be too fuzzy for a
 quick clarify. Want me to run the full process-interviewer on it?"
 
+**Enforcement gate (hard stop).** Next action is the one required field that hard-blocks
+graduation. If it is still empty after the interview, do not set status ACTIVE. Say:
+"Can't graduate this without a next action; leaving it INBOX." Leave the task as INBOX
+and stop. Every other required field warns but proceeds (see Applying the result).
+
 ## Full interview (opt-in)
 
 If the user says "full interview", or the trimmed interview reveals genuine complexity
 (multi-step dependencies, unclear scope), invoke the `process-interviewer` skill with the
 task as context. Use the resulting plan to populate the description; attach the full plan
 as a comment if it's long.
+
+## Required-field check before applying
+
+This skill is the enforcement gate for the required-field standard (authoritative in
+SPEC.md; audited later by task-validate). Before writing, confirm the graduated task will
+satisfy it:
+
+| Field | Rule | On failure |
+|---|---|---|
+| Next action | `## Next action` non-empty | **Hard stop.** Do not set ACTIVE; leave INBOX (see Q5). |
+| Title | Non-empty | Warn, proceed. |
+| Priority | Set | Warn, proceed (recommend normal if the user skipped Q3). |
+| Area assignment | Filed to an Area list or intentionally Personal List | Warn, proceed. |
+| Last reviewed | Field set to today | Warn, proceed (already skip-and-warn if the field is missing on the list). |
+| Due date | Required **only** when priority is urgent/high | Warn, proceed. |
+
+Warnings are visible and overridable: name the gap in one line ("no due date set on a
+high-priority task; proceeding anyway") and continue. Only the next-action gate blocks.
 
 ## Applying the result
 

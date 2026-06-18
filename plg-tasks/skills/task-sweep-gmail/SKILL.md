@@ -1,16 +1,16 @@
 ---
 name: task-sweep-gmail
 description: >
-  Gmail arm of Andy's task sweep system. Scan new Gmail inbox mail, classify each thread
-  internally (P1-P4 decision logic, no Gmail labels), create raw INBOX tasks in ClickUp
-  Personal List (901103548796) for real asks, and mark clear marketing noise as read. Use
-  this skill when the user says "triage my inbox", "run inbox triage", "check my email",
-  "process my inbox", "what's important in my inbox", "sweep my gmail", "run the email
-  agent", when the scheduled runs fire (8:30am / 1pm weekdays), or when
-  task-sweep-connectors or task-briefing invokes it to cover a Gmail gap (task-only mode).
-  Learns Andy's preferences over time from a preferences file. Does NOT apply Gmail
-  labels, draft replies, write digests, archive, trash, or send anything. Formerly the
-  standalone gmail-triage skill (deprecated 2026-06).
+  Gmail arm of Andy's task sweep system. Scan new Gmail mail (read, unread, and archived)
+  since the last sweep, classify each thread internally (P1-P4 decision logic, no Gmail
+  labels), create raw INBOX tasks in ClickUp Personal List (901103548796) for real asks,
+  and mark clear unread marketing noise as read. Use this skill when the user says
+  "triage my inbox", "run inbox triage", "check my email", "process my inbox", "what's
+  important in my inbox", "sweep my gmail", "run the email agent", when the scheduled runs
+  fire (8:30am / 1pm weekdays), or when task-sweep-connectors or task-briefing invokes it
+  to cover a Gmail gap (task-only mode). Learns Andy's preferences over time from a
+  preferences file. Does NOT apply Gmail labels, draft replies, write digests, archive,
+  trash, or send anything. Formerly the standalone gmail-triage skill (deprecated 2026-06).
 ---
 
 # Task Sweep Gmail
@@ -20,7 +20,7 @@ exclusively: task-sweep-connectors no longer scans Gmail. Two jobs:
 
 1. Route real asks into ClickUp as raw INBOX tasks (ownership of the action item
    transfers to ClickUp at capture; Gmail keeps nothing).
-2. Inbox hygiene: mark clear marketing/automated noise as read.
+2. Inbox hygiene: mark clear unread marketing/automated noise as read.
 
 It never applies Gmail labels, never drafts replies, never writes digests, never
 archives, trashes, or sends. Tier classification (P1-P4) survives only as internal
@@ -42,8 +42,8 @@ Read SPEC.md at the plugin root for system-wide terminology and shared conventio
 
 ## Modes
 
-- **Full** (default; user-invoked or scheduled): classify, create tasks, mark noise
-  read, update preferences and state.
+- **Full** (default; user-invoked or scheduled): classify, create tasks, mark unread
+  noise read, update preferences and state.
 - **Task-only** (invoked by task-sweep-connectors gap-check or task-briefing
   pre-flight): classify and create tasks only. No mark-read, no preferences update.
   State still updates (`last_run_iso`, thread records) so dedupe holds.
@@ -55,7 +55,7 @@ Read SPEC.md at the plugin root for system-wide terminology and shared conventio
 | P1 | Direct, work-related request made of Andy | Create ClickUp INBOX task |
 | P2 | Real, human, not urgent (FYIs, cc's, routine back-and-forth) | Create ClickUp INBOX task unless `p2_to_tasks: false` in prefs |
 | P3 | Automated but legitimate (receipts, alerts, reports) | Nothing |
-| P4 | Marketing, newsletters, cold outreach | Mark read (full mode only) |
+| P4 | Marketing, newsletters, cold outreach | Mark read if still unread (full mode only) |
 
 The single strongest P1 signal is a direct, work-related request made of Andy,
 regardless of sender. When unsure between noise and legitimate, classify P2 (surface as
@@ -95,9 +95,12 @@ a task candidate), never P4. A missed real email costs more than one extra inbox
 
 ### Fetch
 
-Query: `in:inbox is:unread after:<last_run_date>`. Never touch already-read mail; if
-Andy opened it, he has seen it. Cap: `backlog_cap` threads (default 100), most recent
-first; report any remainder.
+Query: `after:<last_run_date> -in:sent -in:draft -in:trash -in:spam`. Covers everything
+new since the last sweep regardless of read state or location: unread inbox mail, mail
+Andy has already opened, and mail he has archived out of the inbox. Excludes Sent,
+Drafts, Trash, and Spam. State (`threads` map) is the dedupe guard against re-triaging
+mail seen on a prior run, not the read/archive state of the mail itself. Cap:
+`backlog_cap` threads (default 100), most recent first; report any remainder.
 
 ### Classify and dedupe
 
@@ -135,9 +138,10 @@ format with the email date as the timestamp, count as queued.
 
 ### Mark noise read (full mode only)
 
-P4 threads: remove `UNREAD` via `unlabel_thread`. Never a VIP sender. Mixed
-Inbox/Trash threads can fail with "Requested entity was not found": fall back to
-`unlabel_message` on the specific inbox message ID.
+P4 threads that are still unread: remove `UNREAD` via `unlabel_thread`. Skip P4 threads
+that are already read or archived: there is nothing to mark, so leave them untouched.
+Never a VIP sender. Mixed Inbox/Trash threads can fail with "Requested entity was not
+found": fall back to `unlabel_message` on the specific inbox message ID.
 
 ### Update state and learning
 
@@ -170,7 +174,9 @@ task-only mode when the morning run hasn't happened.
 - Never apply or create Gmail labels (the v3-era P1-P4 labels are abandoned; Andy can
   delete them in Gmail at leisure).
 - Never archive, trash, or send. Never draft replies. Never write digests.
-- Never touch Sent, Drafts, Trash, or already-read mail.
+- Never touch Sent, Drafts, Trash, or Spam.
+- Never re-mark or re-touch mail that is already read or archived: read it for task
+  capture, but make no write to it.
 - Never mark a VIP sender's mail as read.
 - Never set ClickUp priority at capture.
 - Never create a second task for a thread already in state with `task_created: true`.
@@ -180,9 +186,11 @@ task-only mode when the morning run hasn't happened.
 - Vault not mounted: stop. State and preferences are load-bearing; running without
   them re-triages and duplicates.
 - ClickUp unreachable: classify anyway, queue every task candidate to
-  `.clickup-queue.md`, still mark noise read (full mode), update state. Report queued
-  count.
+  `.clickup-queue.md`, still mark unread noise read (full mode), update state. Report
+  queued count.
 - State file corrupt/unparseable: fall back to a 3-day window, rebuild state fresh,
   note it in the report. Dedupe against ClickUp still protects against duplicates.
+  Note: with read/archived mail now in scope, a state rebuild can surface
+  already-handled mail as fresh candidates; ClickUp dedupe is the backstop.
 - More than backlog_cap threads: triage the cap, report the backlog; next run picks
-  up the rest via the unread filter.
+  up the rest via the window filter.

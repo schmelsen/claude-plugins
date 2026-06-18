@@ -2,7 +2,7 @@
 
 The unified specification for Andy's task system. Every skill in this plugin conforms
 to this document. When a SKILL.md and this spec disagree, the spec wins and the skill
-needs a patch. Last revised 2026-06-12 (v4.0.0).
+needs a patch. Last revised 2026-06-15 (v4.2.0).
 
 ## Design principles
 
@@ -13,8 +13,8 @@ needs a patch. Last revised 2026-06-12 (v4.0.0).
    date). All judgment happens in task-clarify. Capture-time intelligence is limited
    to metadata hints (`Source:`, `Source date:`, `Tier:`, `Project hint:`).
 3. **One owner per source.** Each external source is scanned by exactly one skill.
-   Gmail: task-sweep-gmail. Calendar + Drive: task-sweep-connectors. ClickUp is never
-   a source.
+   Gmail: task-sweep-gmail. Calendar + Drive + Slack: task-sweep-connectors. ClickUp is
+   never a source.
 4. **Incremental windows everywhere.** Recurring scans pull only what is new since
    their own last run (state marker), with a first-run fallback. No fixed re-scanning.
 5. **Dedupe before create, always.** Anything that creates ClickUp tasks in bulk
@@ -28,22 +28,23 @@ needs a patch. Last revised 2026-06-12 (v4.0.0).
 |---|---|---|---|
 | task-capture | Ad-hoc raw capture | User input | Personal List INBOX |
 | task-sweep-gmail | Gmail arm of the sweep; inbox hygiene | Gmail | Personal List INBOX |
-| task-sweep-connectors | Calendar/Drive sweep; Gmail gap-check delegator | Calendar, Drive, (Jira opt-in) | Personal List INBOX |
+| task-sweep-connectors | Calendar/Drive/Slack sweep; Gmail gap-check delegator | Calendar, Drive, Slack, (Jira opt-in) | Personal List INBOX |
 | task-clarify | Triage raw INBOX task into a specified, filed task | ClickUp | Area project / Area Inbox / Personal List |
 | task-update | Mutate existing tasks; daily-log hook on done | ClickUp | ClickUp |
 | task-briefing | Interactive morning walkthrough; invokes the others | ClickUp + state files | ClickUp |
 | task-stale-review | Walk ACTIVE tasks not reviewed in 7+ days | ClickUp | ClickUp |
 | task-blacklist | Manage sweep skip patterns | User input | `.sweep-blacklist.yaml` |
+| task-validate | On-demand data-quality audit of graduated tasks; opt-in fix | ClickUp | Inline report (read-only) |
 | system-maker | Manage Areas/projects and the registry | ClickUp + registry | ClickUp + `.systems.yaml` |
 
 ### Capture flow
 
 ```
-user phrase ──────────────► task-capture ─────────┐
-Gmail (8:30a/1p + gaps) ──► task-sweep-gmail ─────┼──► Personal List INBOX ──► task-clarify ──► Area/project
-Calendar/Drive (on demand)► task-sweep-connectors ┘         ▲                       │
-                                  │ gap-check invokes        │                       ▼
-                                  └──► task-sweep-gmail      └── task-briefing inbox triage
+user phrase ──────────────────► task-capture ─────────┐
+Gmail (8:30a/1p + gaps) ──────► task-sweep-gmail ─────┼──► Personal List INBOX ──► task-clarify ──► Area/project
+Calendar/Drive/Slack (on dem.)► task-sweep-connectors ┘         ▲                       │
+                                      │ gap-check invokes        │                       ▼
+                                      └──► task-sweep-gmail      └── task-briefing inbox triage
 ```
 
 ### Invocation graph
@@ -55,6 +56,7 @@ Calendar/Drive (on demand)► task-sweep-connectors ┘         ▲             
 - task-clarify → system-maker inline mode (Area or project misfit)
 - task-update → daily-log (plg-log) on DONE, unless `no-log` tag
 - task-stale-review → task-clarify (per-task), process-interviewer (opt-in)
+- task-validate → task-clarify (per flagged task, opt-in fix; re-clarify path)
 
 ## Terminology (authoritative)
 
@@ -68,7 +70,7 @@ Calendar/Drive (on demand)► task-sweep-connectors ┘         ▲             
 | **Task universe** | All open tasks in Personal List plus all lists in Technology Area folders, excluding the Project Archive folder and archived projects. Scope for briefing, stale review, and dedupe. |
 | **Raw task** | INBOX-status task from capture or sweep: no priority, no due date, optionally metadata lines. Awaiting clarify. |
 | **Stale task** | ACTIVE task whose "Last reviewed" custom field is 7+ days old (no value: use creation date). |
-| **Sweep** | A bulk scan of an external source that seeds raw tasks. Gmail sweep = task-sweep-gmail; connector sweep = task-sweep-connectors. |
+| **Sweep** | A bulk scan of an external source that seeds raw tasks. Gmail sweep = task-sweep-gmail; connector sweep = task-sweep-connectors (Calendar, Drive, Slack). |
 | **Tier (P1-P4)** | task-sweep-gmail's internal email classification. P1 direct ask, P2 real human mail, P3 legitimate automation, P4 noise. Distinct from ClickUp priority; recorded only as a `Tier:` metadata line. |
 | **ClickUp priority** | P0=urgent, P1=high, P2=normal, P3=low. Set at clarify, never at capture. |
 | **Metadata lines** | Leading description lines on swept tasks: `Source:`, `Source date:` (drives briefing aging), `Tier:` (gmail only), `Thread:` (gmail only), `Project hint:` (drives clarify Q2). |
@@ -93,6 +95,33 @@ alone (DONE stays "open" for include_closed purposes).
 **Zero-count guard:** any filter call whose empty result would change behavior (dedupe
 corpora, briefing universe) must, on `count: 0`, re-run without the `statuses` filter
 at the same scope before trusting the empty result.
+
+## Required-field standard
+
+Capture is raw by design (principle 2): an INBOX task has no required fields beyond a
+name. Fields are required only once a task **graduates** past clarify to ACTIVE / BLOCKED
+/ SOMEDAY. A graduated task is **conforming** when all of:
+
+| Field | Rule |
+|---|---|
+| Title | Non-empty. |
+| Status | ACTIVE / BLOCKED / SOMEDAY (not still INBOX once filed). |
+| Priority | Set: urgent / high / normal / low. ClickUp "no priority" fails. |
+| Area assignment | Filed to a Technology Area list (project, workflow, or Area Inbox) or intentionally Personal List. Archived locations fail. |
+| Next action | `## Next action` section present and non-empty. Load-bearing. |
+| Last reviewed | "Last reviewed" custom field has a value. |
+| Due date | **Conditional:** required only when priority is urgent or high; optional otherwise. |
+
+Not required (never flagged): the `## Why` section, assignee.
+
+**Enforcement model.** Two touchpoints, no others:
+
+1. **task-clarify is the gate.** Empty next action **hard-stops** graduation (task stays
+   INBOX). Every other missing required field warns visibly and proceeds (overridable).
+2. **task-validate is the auditor.** On-demand, read-only sweep of the task universe
+   restricted to ACTIVE / BLOCKED / SOMEDAY. It never inspects INBOX (raw is allowed to
+   be raw), reports non-conforming tasks inline grouped by Area, and offers an opt-in fix
+   that routes each flagged task back through task-clarify's re-clarify path.
 
 ## State files
 
@@ -156,6 +185,31 @@ These conventions exist to cap connector calls and context size. All skills foll
 
 Missed schedules self-heal: the scheduler fires missed tasks at next app launch, and
 every scan's incremental window covers the full gap regardless.
+
+## v4.2.0 changes (2026-06-15)
+
+- **Slack added as a third source in task-sweep-connectors** (folded in directly, like
+  Calendar and Drive; not a separate arm). Signal is narrow: channel messages that
+  @-mention Andy (`U055SAT6ZNY`) plus DMs to him. Subagent extraction drops bare
+  visibility mentions and his own sent messages; only real asks become tasks. Swept
+  items carry `Source: <chan|dm> (slack)` and an optional `Permalink:` metadata line.
+- New blacklist scopes `slack_channel` (channel name) and `slack_dm` (DM sender),
+  managed by task-blacklist, enforced by the connector sweep's two existing layers.
+- One-owner-per-source principle updated: Calendar + Drive + Slack belong to
+  task-sweep-connectors. Slack has no dedicated state file; the existing `.sweep.log`
+  incremental marker covers it.
+
+## v4.1.0 changes (2026-06-12)
+
+- Added the **Required-field standard** section: one authoritative definition of what
+  makes a graduated task conforming, with the conditional due-date rule (required only at
+  urgent/high priority).
+- New **task-validate** skill: on-demand, read-only data-quality audit over the task
+  universe (ACTIVE/BLOCKED/SOMEDAY only, INBOX excluded). Inline report grouped by Area;
+  opt-in fix routes flagged tasks through task-clarify. No state file written.
+- **task-clarify** is now the explicit enforcement gate: empty next action hard-stops
+  graduation; other missing required fields warn-and-proceed.
+- Added task-validate to the components table and invocation graph.
 
 ## v4.0.0 changes (2026-06-12)
 

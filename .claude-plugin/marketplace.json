@@ -11,7 +11,7 @@
     {
       "name": "plg-tasks",
       "source": "./plg-tasks",
-      "description": "ClickUp-backed task management, unified edition: briefing, capture, two-level clarify, stale review, Calendar/Drive connector sweep, Gmail sweep, update, sweep blacklist, and system/project management."
+      "description": "ClickUp-backed task management, unified edition: briefing, capture, two-level clarify, stale review, data-quality validation, Calendar/Drive connector sweep, Gmail sweep, update, sweep blacklist, and system/project management."
     },
     {
       "name": "plg-log",

@@ -1,24 +1,27 @@
 ---
 name: task-sweep-connectors
 description: >
-  Sweep connected sources (Google Calendar, Google Drive meeting notes; Gmail via the
-  task-sweep-gmail skill) for recent activity and seed Andy's ClickUp inbox (Personal
-  List 901103548796) with raw INBOX tasks, one per atomic action item. Use this skill
-  when the user says "sweep my connectors", "pull recent activity into my inbox", "find
-  outstanding items from last week", "scan my calendar for tasks", "seed my inbox from
-  recent activity", "do a connector sweep", or any similar phrase. By default the window
-  is incremental: only what is new since the last sweep (read from the audit log),
-  falling back to 14 days on the first run; any explicit range on request. Dedupes
-  against open ClickUp tasks across the task universe so re-runs don't pile up
-  duplicates. ClickUp is the destination, never a source.
+  Sweep connected sources (Google Calendar, Google Drive meeting notes, Slack mentions
+  and DMs; Gmail via the task-sweep-gmail skill) for recent activity and seed Andy's
+  ClickUp inbox (Personal List 901103548796) with raw INBOX tasks, one per atomic action
+  item. Use this skill when the user says "sweep my connectors", "pull recent activity
+  into my inbox", "find outstanding items from last week", "scan my calendar for tasks",
+  "check Slack for things I owe people", "seed my inbox from recent activity", "do a
+  connector sweep", or any similar phrase. By default the window is incremental: only
+  what is new since the last sweep (read from the audit log), falling back to 14 days on
+  the first run; any explicit range on request. Dedupes against open ClickUp tasks across
+  the task universe so re-runs don't pile up duplicates. ClickUp is the destination,
+  never a source.
 ---
 
 # Task Sweep Connectors Skill
 
-Pull recent activity from Calendar and Drive, extract atomic outstanding action items,
-and create them as INBOX tasks in the Personal List. This is the "fill my plate from
-what's happened" workflow. Gmail is owned by the `task-sweep-gmail` skill (v4.0.0);
-this skill checks Gmail coverage and delegates rather than scanning Gmail itself.
+Pull recent activity from Calendar, Drive, and Slack, extract atomic outstanding action
+items, and create them as INBOX tasks in the Personal List. This is the "fill my plate
+from what's happened" workflow. Gmail is owned by the `task-sweep-gmail` skill (v4.0.0);
+this skill checks Gmail coverage and delegates rather than scanning Gmail itself. Slack
+is scanned directly here (narrow signal: mentions of Andy plus DMs to him), the same way
+Calendar and Drive are.
 
 ClickUp is the destination. Existing ClickUp tasks are consulted only for dedupe.
 Never create inbox items from ClickUp tasks.
@@ -28,6 +31,9 @@ Read SPEC.md at the plugin root for system-wide terminology and shared conventio
 ## Backend constants
 
 - ClickUp tool prefix: `mcp__308e1c10-6390-455b-8516-d058aea4b668__clickup_*`
+- Slack tools: resolve at runtime (prefix is session-specific); logical names
+  `slack_search_public_and_private` (mention + DM search), `slack_read_thread` (thread
+  context). Andy's Slack user ID: `U055SAT6ZNY`.
 - Personal List (destination): `901103548796`
 - Technology space (dedupe scope): `90114184448`
 - Sweep audit log: `/Users/andynelsen/Documents/Brian/10 Tasks/.sweep.log`
@@ -93,6 +99,8 @@ Scopes:
 - `gmail_subject`, `gmail_sender`: consumed by `task-sweep-gmail`, not here
 - `calendar_title`: event summary
 - `drive_title`: file title
+- `slack_channel`: Slack channel name a mention/message came from (e.g. `#random`)
+- `slack_dm`: Slack sender of a DM (display name or user ID)
 - `clickup_name`: retained for schema compatibility; unused now that ClickUp isn't a source
 - `bullet_text`: extracted item description (backstop only)
 - `any`: every layer, every field
@@ -126,6 +134,24 @@ Tool: `mcp__9fb8d0bd-8685-4d84-a0f3-2791e8831f31__search_files`
 
 Query: `modifiedTime > '{ISO_DATE}T00:00:00Z' and (title contains 'notes' or title contains 'meeting' or title contains '1:1' or title contains 'sync')`. PageSize 30.
 
+### Slack (mentions + DMs)
+
+Tool: `slack_search_public_and_private` (resolve the session prefix at runtime).
+
+Two searches, both with `sort: "timestamp"`, `sort_dir: "desc"`, and an `after` set to
+the window-start Unix timestamp:
+
+1. Mentions: `query: "<@U055SAT6ZNY>"` with `channel_types: "public_channel,private_channel,mpim"`.
+   This catches every channel message that @-mentions Andy.
+2. DMs: `query: "to:me"` with `channel_types: "im"`. This catches direct messages
+   addressed to Andy.
+
+Exclude messages Andy himself sent (the search may surface his own messages in DM
+threads); filter `from:` Andy out in extraction. When a hit is a threaded reply and the
+ask is unclear without context, use `slack_read_thread` (channel_id + parent message_ts)
+to read the surrounding thread before extracting. Slack `ts` values are Unix epoch with
+a decimal; convert the window start to that form for `after`.
+
 ### Jira (opt-in only)
 
 Only if the user explicitly asks ("include Jira this time"): `mcp__f1ff5246-dfff-4406-9320-325ead4a7b66__searchJiraIssuesUsingJql` with `(assignee = currentUser() OR reporter = currentUser()) AND updated >= -{N}d AND statusCategory != Done ORDER BY updated DESC`.
@@ -134,19 +160,26 @@ Do NOT query Gmail (task-sweep-gmail owns it) or ClickUp (never a source).
 
 ## Step 2: Handle oversized responses with subagents
 
-When a tool returns "result exceeds maximum allowed tokens. Output has been saved to /var/folders/...", spawn a general-purpose subagent per saved file:
+Slack searches are capped at 20 results per call and rarely overflow; paginate with the
+returned cursor instead of saving to disk. Calendar and Drive are the usual overflow
+sources. When any tool returns "result exceeds maximum allowed tokens. Output has been
+saved to /var/folders/...", spawn a general-purpose subagent per saved file:
 
 ```
-Read this saved {Calendar|Drive} tool output: {SAVED_PATH}
+Read this saved {Calendar|Drive|Slack} tool output: {SAVED_PATH}
 
-It is JSON with schema {events|files: [{...}]}. Probe first with jq to learn the actual shape, then read fully.
+It is JSON with schema {events|files|messages: [{...}]}. Probe first with jq to learn the actual shape, then read fully.
 
 The user is andy@portlandleathergoods.com, CEO/owner of Portland Leather Goods. Identify EVERY discrete outstanding action item, follow-up, ask, or commitment that involves Andy from the last {N} days. Be liberal: if it sounds like an open loop, include it.
 
+For Slack specifically: only extract items where someone is asking Andy for something or
+where he owes a reply/action. Ignore messages he merely was mentioned in for visibility
+(FYI cc's, channel-wide @here/@channel with no ask of him). Ignore his own sent messages.
+
 For each item, extract:
 - A concise plain-English description, written as Andy would type into an inbox (terse, action-oriented)
-- Source identifier ({meeting title, file title})
-- Source date (YYYY-MM-DD of the meeting/edit)
+- Source identifier ({meeting title, file title, Slack channel name or DM sender})
+- Source date (YYYY-MM-DD of the meeting/edit/message)
 - An inferred project from this list: legal, vendor-ops, product, marketing, ops, hr, exec-team, finance, security, ceo-comms
 
 Return strict JSON only, no prose:
@@ -192,10 +225,13 @@ For each surviving item, `clickup_create_task`:
 - `description`:
 
   ```
-  Source: <source> (<calendar|drive>)
+  Source: <source> (<calendar|drive|slack>)
   Source date: <source_date>
   Project hint: <inferred_project>
   ```
+
+  For Slack items, append a `Permalink: <message permalink>` line when the search result
+  carries one, so triage can jump back to the message.
 
 ClickUp creation dates cannot be backdated, so `Source date:` is what the briefing's
 aging logic reads. `Project hint:` is what task-clarify's Q2 reads.
@@ -235,7 +271,7 @@ days because the prior line was unparseable, also append
 One paragraph, terse:
 
 ```
-Swept since the last sweep ({N}d). Pulled {X} raw signals from Calendar/Drive; Gmail {covered by the 8:30 run | gap covered, {G} tasks}.
+Swept since the last sweep ({N}d). Pulled {X} raw signals from Calendar/Drive/Slack; Gmail {covered by the 8:30 run | gap covered, {G} tasks}.
 After dedupe: {Z} new inbox tasks created, {Y} dropped as already tracked, {B} dropped by blacklist.
 New items span {project_list}. Run "my briefing" or "clarify my inbox" to triage.
 ```
@@ -249,9 +285,9 @@ the first-run 14-day fallback, say `No prior sweep on record, swept the last 14 
 
 ## Behavior rules
 
-- Query both default sources. If one fails or is unauthenticated, note it in the report
-  and proceed with the other. Jira is opt-in. Gmail only via task-sweep-gmail. ClickUp
-  is never a source.
+- Query all three default sources (Calendar, Drive, Slack). If one fails or is
+  unauthenticated, note it in the report and proceed with the rest. Jira is opt-in.
+  Gmail only via task-sweep-gmail. ClickUp is never a source.
 - The user is highly technical. Skip preamble. Don't explain dedupe.
 - Never use em-dashes in prose.
 - Zero new items: "Sweep complete. No new items after dedupe." Don't pad.
@@ -270,6 +306,21 @@ happens at clarify time when the task moves to a Technology folder. No fit → o
 ## Edge cases
 
 - Connector access revoked mid-sweep: report which failed, continue with the rest.
+- Slack mention with no actual ask (Andy @-mentioned for visibility, or an @channel that
+  swept him up): drop it. A bare mention is not an action item. Only emit a task when
+  someone wants something from him or he owes a reply.
+- Slack DM that is pure chatter (social, already-resolved back-and-forth): drop. Apply
+  the same "is there an open loop for Andy" test used for meeting notes.
+- Slack thread where the ask is buried: pull the parent via `slack_read_thread` for
+  context before deciding. Still emit at most one item per distinct ask.
+- Slack search returns Andy's own messages: filter them out (`from:` Andy). He doesn't
+  owe himself anything.
+- Slack bot/app DMs (e.g. the Google Drive bot, GitHub, alerting apps): the `to:me` DM
+  search surfaces these. Drop any result whose sender is a bot/app or has an empty text
+  body. These are P3-style automation, never an ask. Keep `include_bots` at its default
+  (false), but still backstop on the sender being a real human.
+- Slack unauthenticated or the connector is absent: note "Slack not connected" in the
+  report and proceed with Calendar/Drive. Do not block the sweep.
 - Opaque calendar title ("Sync", "Catch-up") with no description: infer from attendees
   if visible; otherwise emit "follow up on <title> from <date>" and let triage sort it.
 - Meeting note with zero captured next-steps: still emit one item: "follow up on open

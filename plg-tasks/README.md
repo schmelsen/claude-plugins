@@ -1,7 +1,7 @@
-# plg-tasks (v4.0.0, unified edition)
+# plg-tasks (v4.2.0, unified edition)
 
 System-wide terminology, data flows, and shared API conventions live in SPEC.md, the
-authoritative spec for all nine skills. This README covers topology and operational
+authoritative spec for all ten skills. This README covers topology and operational
 reference. When they disagree, SPEC.md wins.
 
 Task management for Andy with ClickUp as the single source of truth. v2 restructured the
@@ -49,7 +49,8 @@ Personal List (901103548796)  = global capture inbox + tasks that fit no Area
 | `task-clarify` | Triage an INBOX task. Q2 is two-level: Area by scope, then project list or Area Inbox (the friction-free default). |
 | `task-update` | Modify a task. Daily-log hook on done; project archive hook when a project list empties. |
 | `task-stale-review` | Walk stale tasks one at a time; Inbox tasks get a "file to project?" check. |
-| `task-sweep-connectors` | Sweep Calendar/Drive into INBOX tasks with incremental windows. Delegates Gmail to task-sweep-gmail via the coverage gap-check. |
+| `task-validate` | On-demand data-quality audit of graduated tasks (ACTIVE/BLOCKED/SOMEDAY; INBOX skipped) against the required-field standard. Inline report grouped by Area; opt-in fix routes flagged tasks through task-clarify. Read-only by default. |
+| `task-sweep-connectors` | Sweep Calendar/Drive/Slack into INBOX tasks with incremental windows. Slack signal is narrow: mentions of Andy plus DMs. Delegates Gmail to task-sweep-gmail via the coverage gap-check. |
 | `task-sweep-gmail` | Gmail arm of the sweep (formerly standalone gmail-triage). Classifies internally (P1-P4), creates raw INBOX tasks, marks noise read, learns preferences. No labels, drafts, or digests. Scheduled 8:30am/1pm weekdays. |
 | `task-blacklist` | Manage sweep blacklist `.sweep-blacklist.yaml`. Unchanged from v1. |
 | `system-maker` | Manage Areas and projects: strict-bar Area proposals, substance-tested project proposals, tier 1 orphan review, tier 2 per-Area inbox review, task migration, project/Area archiving, drift onboarding, registry schema 3. Formerly meatball-maker. |
@@ -139,9 +140,10 @@ Description template used by all skills:
 Swept tasks additionally start their description with metadata lines:
 
 ```
-Source: <thread subject / meeting title / file title> (<gmail|calendar|drive>)
+Source: <thread subject / meeting title / file title / Slack channel or DM sender> (<gmail|calendar|drive|slack>)
 Source date: YYYY-MM-DD
 Project hint: <area-level slug>
+Permalink: <slack message permalink>   (slack only, when available)
 ```
 
 ## Local files (vault, not task state)
@@ -183,6 +185,11 @@ cache replaced wholesale on every update.
 - Task creation date cannot be backdated; sweep stores the source date in the description.
 - No checklist tools; blockers go in the `## Waiting on` description section.
 - The connector intermittently times out. Retry once before declaring failure.
+- Slack: tool prefix is session-specific; resolve at runtime. Andy's Slack user ID is
+  `U055SAT6ZNY`. Mention search uses `<@U055SAT6ZNY>`; DM search uses `to:me` with
+  `channel_types: "im"`. Slack search is capped at 20 results per call; paginate via the
+  returned cursor. Slack has no dedicated state file: the existing `.sweep.log`
+  incremental marker covers all connector sources including Slack.
 
 ## Integration with plg-log
 
@@ -191,6 +198,18 @@ to DONE, offering to log the completion. Opt out per task with the `no-log` tag.
 
 ## History
 
+- v4.2.0 (2026-06-15): Slack added to task-sweep-connectors as a third source (folded in
+  directly like Calendar/Drive, not a separate arm). Signal is narrow: channel messages
+  @-mentioning Andy (`U055SAT6ZNY`) plus DMs to him; bare visibility mentions and his own
+  messages dropped at extraction. New blacklist scopes `slack_channel` and `slack_dm`.
+  Swept Slack tasks carry `(slack)` source and an optional `Permalink:` line. No new state
+  file; `.sweep.log` covers Slack's incremental window.
+- v4.1.0 (2026-06-12): required-field standard. New task-validate skill (on-demand,
+  read-only audit of graduated tasks against the standard; inline report grouped by Area;
+  opt-in fix via task-clarify). task-clarify becomes the explicit enforcement gate (empty
+  next action hard-stops graduation, other gaps warn-and-proceed). Conditional due-date
+  rule: required only at urgent/high priority. SPEC.md gains the Required-field standard
+  section. No new state files; validation writes nothing.
 - v4.0.0 (2026-06-12): unification. gmail-triage absorbed as task-sweep-gmail (labels,
   drafts, digest removed; raw ClickUp capture + noise mark-read + learning retained);
   task-sweep-connectors drops Gmail, gains incremental windows and the Gmail coverage
