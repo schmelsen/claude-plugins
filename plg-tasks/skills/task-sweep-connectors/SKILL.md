@@ -31,9 +31,11 @@ Read SPEC.md at the plugin root for system-wide terminology and shared conventio
 ## Backend constants
 
 - ClickUp tool prefix: `mcp__308e1c10-6390-455b-8516-d058aea4b668__clickup_*`
-- Slack tools: resolve at runtime (prefix is session-specific); logical names
+- Slack tools: resolve the prefix at runtime (it is session-specific); logical names
   `slack_search_public_and_private` (mention + DM search), `slack_read_thread` (thread
-  context). Andy's Slack user ID: `U055SAT6ZNY`.
+  context). Andy's Slack user ID: `U055SAT6ZNY` (the search tool's own description echoes
+  the logged-in user id, so confirm the prefix resolved to Andy's workspace by checking it
+  reports `U055SAT6ZNY`). Workspace: `portlandleather.slack.com`.
 - Personal List (destination): `901103548796`
 - Technology space (dedupe scope): `90114184448`
 - Sweep audit log: `/Users/andynelsen/Documents/Brian/10 Tasks/.sweep.log`
@@ -138,19 +140,26 @@ Query: `modifiedTime > '{ISO_DATE}T00:00:00Z' and (title contains 'notes' or tit
 
 Tool: `slack_search_public_and_private` (resolve the session prefix at runtime).
 
-Two searches, both with `sort: "timestamp"`, `sort_dir: "desc"`, and an `after` set to
-the window-start Unix timestamp:
+Two searches, both with `sort: "timestamp"`, `sort_dir: "desc"`, `after` set to the
+window-start Unix timestamp, `response_format: "detailed"` (needed for the `Permalink:`
+and `Message_ts:` fields extraction reads), and `include_context: false` (the context
+messages default on and bloat the response for no benefit here). Each call returns at
+most 20 results; paginate with the returned cursor if the window overflows.
 
 1. Mentions: `query: "<@U055SAT6ZNY>"` with `channel_types: "public_channel,private_channel,mpim"`.
    This catches every channel message that @-mentions Andy.
 2. DMs: `query: "to:me"` with `channel_types: "im"`. This catches direct messages
    addressed to Andy.
 
+`after` takes a plain Unix timestamp (seconds, no decimal); the window-start epoch works
+directly. Each detailed result carries `Channel ... (ID: C...)`, `From ... (ID: U...)`,
+`Message_ts:` (the real decimal-epoch `ts`), and `Permalink:`. Extraction uses the
+channel ID + `Message_ts` for `slack_read_thread` and the permalink for the task body.
+
 Exclude messages Andy himself sent (the search may surface his own messages in DM
 threads); filter `from:` Andy out in extraction. When a hit is a threaded reply and the
 ask is unclear without context, use `slack_read_thread` (channel_id + parent message_ts)
-to read the surrounding thread before extracting. Slack `ts` values are Unix epoch with
-a decimal; convert the window start to that form for `after`.
+to read the surrounding thread before extracting.
 
 ### Jira (opt-in only)
 

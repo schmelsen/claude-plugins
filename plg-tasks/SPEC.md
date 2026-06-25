@@ -2,7 +2,7 @@
 
 The unified specification for Andy's task system. Every skill in this plugin conforms
 to this document. When a SKILL.md and this spec disagree, the spec wins and the skill
-needs a patch. Last revised 2026-06-15 (v4.2.0).
+needs a patch. Last revised 2026-06-25 (v4.2.2).
 
 ## Design principles
 
@@ -185,6 +185,19 @@ These conventions exist to cap connector calls and context size. All skills foll
 
 Missed schedules self-heal: the scheduler fires missed tasks at next app launch, and
 every scan's incremental window covers the full gap regardless.
+
+## v4.2.2 changes (2026-06-25)
+
+- **Slack connector details verified against the live workspace** (`portlandleather.slack.com`)
+  and hardened in task-sweep-connectors. Confirmed user id `U055SAT6ZNY`, both search
+  queries (`<@U055SAT6ZNY>` mentions, `to:me` DMs), the `after` Unix-timestamp filter, and
+  the detailed-format fields extraction reads (`Channel`/`Message_ts`/`Permalink`).
+- Searches now pin `response_format: "detailed"` (required for permalink + ts) and
+  `include_context: false` (context messages default on and bloat the response). Documented
+  the 20-result-per-call cap and cursor pagination, and that `after` takes seconds with no
+  decimal. No behavior change to dedupe, blacklist, or task creation.
+- Reconciles the v4.2.1 hand-bump (Slack section first landed in the file alongside the
+  gmail-archives commit without its own SPEC/README entry).
 
 ## v4.2.0 changes (2026-06-15)
 

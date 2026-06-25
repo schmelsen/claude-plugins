@@ -1,4 +1,4 @@
-# plg-tasks (v4.2.0, unified edition)
+# plg-tasks (v4.2.2, unified edition)
 
 System-wide terminology, data flows, and shared API conventions live in SPEC.md, the
 authoritative spec for all ten skills. This README covers topology and operational
@@ -198,6 +198,11 @@ to DONE, offering to log the completion. Opt out per task with the `no-log` tag.
 
 ## History
 
+- v4.2.2 (2026-06-25): verified the Slack connector against the live workspace and
+  hardened task-sweep-connectors. Searches now pin `response_format: detailed` (for
+  permalink + ts) and `include_context: false`; documented the 20-result cap, cursor
+  pagination, and the seconds-only `after` timestamp. No behavior change. Reconciles the
+  orphaned v4.2.1 hand-bump where the Slack section first shipped without a changelog entry.
 - v4.2.0 (2026-06-15): Slack added to task-sweep-connectors as a third source (folded in
   directly like Calendar/Drive, not a separate arm). Signal is narrow: channel messages
   @-mentioning Andy (`U055SAT6ZNY`) plus DMs to him; bare visibility mentions and his own
