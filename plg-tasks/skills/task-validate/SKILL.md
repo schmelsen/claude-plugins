@@ -28,7 +28,8 @@ judges tasks that have already graduated past clarify.
 - ClickUp tool prefix: `mcp__308e1c10-6390-455b-8516-d058aea4b668__clickup_*`
 - Personal List: `901103548796`
 - Technology space (Area folders): `90114184448`
-- Config file: `/Users/andynelsen/Documents/Brian/10 Tasks/.clickup-config.yaml` (holds `last_reviewed_field_name`)
+- Config file: `/Users/andynelsen/Documents/Brian/10 Tasks/.clickup-config.yaml` (holds `last_reviewed_field_name`, `andy_user_id`)
+- Andy's ClickUp user ID: `75395581` (`andy_user_id`; SPEC.md Assignment rule)
 - System registry: `/Users/andynelsen/Documents/Brian/10 Tasks/.systems.yaml` (schema 3; resolves list ids to Area / project names)
 
 ## The required-field standard (authoritative copy in SPEC.md)
@@ -44,8 +45,9 @@ A graduated task (status ACTIVE, BLOCKED, or SOMEDAY) is **conforming** when all
 | Next action | `## Next action` section present and non-empty. This is the load-bearing field. |
 | Last reviewed | The "Last reviewed" custom field has a value. |
 | Due date | **Conditional.** Required only when priority is urgent or high. Optional otherwise. |
+| Assignee | Andy (`75395581`) is among the task's assignees. |
 
-Not checked (optional, never flagged): the `## Why` section, assignee.
+Not checked (optional, never flagged): the `## Why` section.
 
 ## Pre-flight
 
@@ -86,6 +88,10 @@ Edge handling during evaluation:
   home for tasks that fit no Area). Only an archived-location task fails it, and archived
   tasks are already excluded in pre-flight, so this check effectively never fails on its
   own. Keep it in the standard for completeness.
+- **Assignee:** read the `assignees` array returned by `clickup_filter_tasks` in
+  pre-flight (no extra `clickup_get_task` call needed). If Andy (`75395581`) is not among
+  them, fail with reason "assignee (not assigned to Andy)". A task assigned only to
+  someone else still fails this check, since the rule is that Andy is always an assignee.
 
 ## Report (inline only, no file written)
 
@@ -103,7 +109,7 @@ Task validation — <scope> — <N> tasks checked, <C> conforming, <F> need atte
 
 Personal List
   • <task name> [link]
-      missing: last reviewed
+      missing: last reviewed, assignee (not assigned to Andy)
 
 (could not check Last reviewed on: <list names>)   ← only if applicable
 ```
@@ -126,6 +132,15 @@ next action and warns-and-proceeds on the rest. One task fully resolved before m
 the next.
 
 If the user narrows the fix set ("just the Legal ones"), only route those.
+
+**Assignee fixes are a known partial case.** Clarify applies assign-if-unassigned: it
+adds Andy only when a task has no assignees. A task flagged for assignee because it is
+assigned *only to someone else* (a delegation) will not be auto-fixed by clarify, by
+design, since the rule never overwrites a deliberate assignment. Surface it in the fix
+walk with one line ("assigned to <name>, not Andy; add Andy as a co-assignee?") and, on
+yes, add Andy alongside the existing assignee via `clickup_update_task`
+(`assignees: ["<existing>", "75395581"]`). A task with no assignees at all is fixed
+silently by clarify.
 
 Reporting and fixing are fully separable: a user can run the report, leave, and act later.
 

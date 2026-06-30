@@ -24,7 +24,8 @@ focused interview, then apply.
 - ClickUp tool prefix: `mcp__308e1c10-6390-455b-8516-d058aea4b668__clickup_*`
 - Personal List (inbox): `901103548796`
 - Technology space (Area folders): `90114184448`
-- Config file: `/Users/andynelsen/Documents/Brian/10 Tasks/.clickup-config.yaml`
+- Config file: `/Users/andynelsen/Documents/Brian/10 Tasks/.clickup-config.yaml` (holds `andy_user_id`)
+- Andy's ClickUp user ID: `75395581` (canonical value of `andy_user_id`; read config at runtime, fall back to this)
 - System registry: `/Users/andynelsen/Documents/Brian/10 Tasks/.systems.yaml` (schema 3)
 
 ## Pre-flight
@@ -120,6 +121,7 @@ satisfy it:
 | Area assignment | Filed to an Area list or intentionally Personal List | Warn, proceed. |
 | Last reviewed | Field set to today | Warn, proceed (already skip-and-warn if the field is missing on the list). |
 | Due date | Required **only** when priority is urgent/high | Warn, proceed. |
+| Assignee | Andy is an assignee (assign-if-unassigned per SPEC.md) | Warn, proceed. |
 
 Warnings are visible and overridable: name the gap in one line ("no due date set on a
 high-priority task; proceeding anyway") and continue. Only the next-action gate blocks.
@@ -140,6 +142,11 @@ Once the interview is done, in this order:
      `clickup_get_custom_fields` on the destination list, at most once per list per
      session (SPEC.md field-ID memoization); if missing there, skip and warn once per
      session.
+   - `assignees`: apply the SPEC.md assign-if-unassigned rule. The INBOX task you fetched
+     in Pre-flight already carries its assignees; if that set is empty, pass
+     `["75395581"]` (Andy, from `andy_user_id`) on this update. If it already has an
+     assignee, omit `assignees` so the existing one is preserved. Config unreadable: pass
+     `["me"]` and warn once.
 
    ```markdown
    ## Why

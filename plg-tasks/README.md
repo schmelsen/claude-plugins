@@ -1,4 +1,4 @@
-# plg-tasks (v4.2.2, unified edition)
+# plg-tasks (v4.3.0, unified edition)
 
 System-wide terminology, data flows, and shared API conventions live in SPEC.md, the
 authoritative spec for all ten skills. This README covers topology and operational
@@ -45,8 +45,8 @@ Personal List (901103548796)  = global capture inbox + tasks that fit no Area
 | Skill | Purpose |
 |---|---|
 | `task-briefing` | Interactive morning briefing. Area / Project display, dual system check (Personal List orphans >= 5; any Area Inbox >= 5). |
-| `task-capture` | Create a raw INBOX task in Personal List. Unchanged from v1. |
-| `task-clarify` | Triage an INBOX task. Q2 is two-level: Area by scope, then project list or Area Inbox (the friction-free default). |
+| `task-capture` | Create a raw INBOX task in Personal List, assigned to Andy. |
+| `task-clarify` | Triage an INBOX task. Q2 is two-level: Area by scope, then project list or Area Inbox (the friction-free default). Applies assign-if-unassigned. |
 | `task-update` | Modify a task. Daily-log hook on done; project archive hook when a project list empties. |
 | `task-stale-review` | Walk stale tasks one at a time; Inbox tasks get a "file to project?" check. |
 | `task-validate` | On-demand data-quality audit of graduated tasks (ACTIVE/BLOCKED/SOMEDAY; INBOX skipped) against the required-field standard. Inline report grouped by Area; opt-in fix routes flagged tasks through task-clarify. Read-only by default. |
@@ -198,6 +198,16 @@ to DONE, offering to log the completion. Opt out per task with the `no-log` tag.
 
 ## History
 
+- v4.3.0 (2026-06-30): task assignment. Every task is owned by Andy. Capture and both
+  sweeps set him as assignee at creation; clarify, stale review, and the briefing's inbox
+  triage (auto-snooze and the clarify hand-off) apply assign-if-unassigned. The rule
+  never overwrites an existing assignee (a deliberate delegation is preserved); on a
+  brand-new task it reduces to always-assign. Identity is `andy_user_id` in
+  `.clickup-config.yaml` (`75395581`). task-validate now audits assignee and the opt-in
+  fix re-applies the rule via clarify (offering to add Andy as a co-assignee on tasks
+  delegated to someone else). New Assignment section in SPEC.md; assignee added to the
+  required-field standard. No new state files; uses the `assignees` field already
+  returned by `clickup_filter_tasks`.
 - v4.2.2 (2026-06-25): verified the Slack connector against the live workspace and
   hardened task-sweep-connectors. Searches now pin `response_format: detailed` (for
   permalink + ts) and `include_context: false`; documented the 20-result cap, cursor

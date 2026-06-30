@@ -2,7 +2,7 @@
 
 The unified specification for Andy's task system. Every skill in this plugin conforms
 to this document. When a SKILL.md and this spec disagree, the spec wins and the skill
-needs a patch. Last revised 2026-06-25 (v4.2.2).
+needs a patch. Last revised 2026-06-30 (v4.3.0).
 
 ## Design principles
 
@@ -111,8 +111,9 @@ name. Fields are required only once a task **graduates** past clarify to ACTIVE 
 | Next action | `## Next action` section present and non-empty. Load-bearing. |
 | Last reviewed | "Last reviewed" custom field has a value. |
 | Due date | **Conditional:** required only when priority is urgent or high; optional otherwise. |
+| Assignee | Andy is an assignee. Set by the Assignment rule below at every graduation and capture path; audited by task-validate. |
 
-Not required (never flagged): the `## Why` section, assignee.
+Not required (never flagged): the `## Why` section.
 
 **Enforcement model.** Two touchpoints, no others:
 
@@ -122,6 +123,39 @@ Not required (never flagged): the `## Why` section, assignee.
    restricted to ACTIVE / BLOCKED / SOMEDAY. It never inspects INBOX (raw is allowed to
    be raw), reports non-conforming tasks inline grouped by Area, and offers an opt-in fix
    that routes each flagged task back through task-clarify's re-clarify path.
+
+## Assignment
+
+Every task in the system is owned by Andy. Skills set him as an assignee at creation and
+at graduation so nothing falls into ClickUp unassigned.
+
+**Rule (authoritative): assign-if-unassigned.** When a skill creates or mutates a task,
+if the task has no assignees, add Andy. If the task already has one or more assignees,
+leave them alone (Andy may have delegated it; do not overwrite a deliberate assignment).
+
+- **Andy's identity.** Use `andy_user_id` from `.clickup-config.yaml` (`75395581`). Pass
+  it in the `assignees` array on `clickup_create_task` / `clickup_update_task`. The MCP
+  also accepts the literal `"me"`, but the config ID is canonical and connector-agnostic;
+  prefer it. If the config is unreadable, fall back to `"me"` and warn once.
+- **At capture / sweep (always unassigned, so always assigned).** A freshly created task
+  has no assignees, so `task-capture`, `task-sweep-gmail`, and `task-sweep-connectors`
+  pass `assignees: ["75395581"]` on `clickup_create_task`. This is the one place the rule
+  reduces to "always assign": there is nothing to preserve on a brand-new task. Capture
+  staying raw (principle 2) is about priority, due date, and triage judgment, not
+  ownership; an unowned inbox task is never desirable.
+- **At graduation (clarify) and triage/review.** `task-clarify`, `task-stale-review`, and
+  the briefing's inbox triage apply the assign-if-unassigned check when they write the
+  task. Read the current assignees (already present in `clickup_filter_tasks` output, so
+  no extra call) and only add Andy when the set is empty.
+- **Fallback queue.** Queued captures carry no assignee field; on flush, the flushing
+  skill (capture or a sweep) creates the task with Andy assigned per the capture rule, so
+  the round-trip preserves ownership.
+- **Audit.** `task-validate` treats a graduated task with Andy not among its assignees as
+  non-conforming (missing assignee), and the opt-in fix routes through `task-clarify`,
+  which re-applies the rule.
+
+This rule never removes an assignee and never reassigns away from a delegate. It only
+guarantees Andy is on the task.
 
 ## State files
 
@@ -185,6 +219,21 @@ These conventions exist to cap connector calls and context size. All skills foll
 
 Missed schedules self-heal: the scheduler fires missed tasks at next app launch, and
 every scan's incremental window covers the full gap regardless.
+
+## v4.3.0 changes (2026-06-30)
+
+- **Assignment added as a system-wide rule** (new Assignment section). Every task is
+  owned by Andy: capture and both sweeps create tasks with him assigned; clarify, stale
+  review, and the briefing's inbox triage apply assign-if-unassigned when they write.
+  Identity comes from `andy_user_id` in `.clickup-config.yaml` (`75395581`).
+- The rule is **assign-if-unassigned**, never overwrite: a task already assigned to
+  someone (a deliberate delegation) is left alone. On a freshly created task this reduces
+  to "always assign" since there is nothing to preserve.
+- **Required-field standard** now lists Assignee (Andy is an assignee) as required for
+  graduated tasks; task-validate audits it and the opt-in fix re-applies the rule via
+  clarify. Previously assignee was explicitly not-required.
+- No new state files. Uses the existing `assignees` field returned by
+  `clickup_filter_tasks`, so the unassigned check costs no extra connector call.
 
 ## v4.2.2 changes (2026-06-25)
 

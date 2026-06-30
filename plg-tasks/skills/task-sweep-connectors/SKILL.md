@@ -38,6 +38,7 @@ Read SPEC.md at the plugin root for system-wide terminology and shared conventio
   reports `U055SAT6ZNY`). Workspace: `portlandleather.slack.com`.
 - Personal List (destination): `901103548796`
 - Technology space (dedupe scope): `90114184448`
+- Andy's ClickUp user ID: `75395581` (`andy_user_id` in `.clickup-config.yaml`; SPEC.md Assignment rule)
 - Sweep audit log: `/Users/andynelsen/Documents/Brian/10 Tasks/.sweep.log`
 - Sweep blacklist: `/Users/andynelsen/Documents/Brian/10 Tasks/.sweep-blacklist.yaml` (managed by `task-blacklist`)
 - Fallback queue: `/Users/andynelsen/Documents/Brian/10 Tasks/.clickup-queue.md`
@@ -231,6 +232,8 @@ For each surviving item, `clickup_create_task`:
 - `list_id`: `901103548796`
 - `name`: the description, verbatim
 - `status`: `inbox` (lowercase, matching the workspace's actual status name)
+- `assignees`: `["75395581"]` (Andy). New tasks are always unassigned, so the SPEC.md
+  assign-if-unassigned rule sets him here at creation.
 - `description`:
 
   ```

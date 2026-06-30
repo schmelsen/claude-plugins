@@ -35,6 +35,7 @@ Read SPEC.md at the plugin root for system-wide terminology and shared conventio
   `search_threads`, `get_thread`, `unlabel_message`, `unlabel_thread`.
 - Personal List (destination): `901103548796`
 - Technology space (dedupe scope): `90114184448`
+- Andy's ClickUp user ID: `75395581` (`andy_user_id` in `.clickup-config.yaml`; SPEC.md Assignment rule)
 - Preferences (read + update): `/Users/andynelsen/Documents/Brian/10 Tasks/.gmail-preferences.md`
 - State (read + update): `/Users/andynelsen/Documents/Brian/10 Tasks/.gmail-triage-state.json`
 - Sweep blacklist (read): `/Users/andynelsen/Documents/Brian/10 Tasks/.sweep-blacklist.yaml`
@@ -119,6 +120,8 @@ One task per email. `clickup_create_task`:
 - `list_id`: `901103548796`
 - `name`: a terse, action-oriented one-liner of the ask, as Andy would type it
 - `status`: `inbox` (lowercase; see SPEC.md status convention)
+- `assignees`: `["75395581"]` (Andy). New tasks are unassigned, so the SPEC.md
+  assign-if-unassigned rule sets him at creation.
 - `description`:
 
   ```

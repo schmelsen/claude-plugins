@@ -19,6 +19,7 @@ Create a single INBOX task in the Personal List. No clarification, no triage. Th
 
 - ClickUp tool prefix: `mcp__308e1c10-6390-455b-8516-d058aea4b668__clickup_*`
 - Personal List: `901103548796`
+- Andy's ClickUp user ID: `75395581` (`andy_user_id` in `.clickup-config.yaml`; used for the SPEC.md Assignment rule)
 - Fallback queue file: `/Users/andynelsen/Documents/Brian/10 Tasks/.clickup-queue.md`
 
 ## Behavior
@@ -39,8 +40,11 @@ Call `clickup_create_task`:
 - `list_id`: `901103548796`
 - `name`: the extracted text, verbatim
 - `status`: `INBOX`
+- `assignees`: `["75395581"]` (Andy). Per the SPEC.md Assignment rule every task is owned
+  by Andy; a brand-new task is always unassigned, so capture always assigns him. Config
+  unreadable: pass `["me"]`.
 
-Nothing else. No priority, no due date, no assignee, no description, even if the user hinted at them. Those get set at clarify time. (Exception: if the user explicitly says "create a full task" or "clarify this now", hand off to the `task-clarify` skill instead.)
+Nothing else. No priority, no due date, no description, even if the user hinted at them. Those get set at clarify time. Assignment is the one exception: ownership is set at capture, never left blank (see SPEC.md Assignment). (Exception: if the user explicitly says "create a full task" or "clarify this now", hand off to the `task-clarify` skill instead.)
 
 If creation fails because `INBOX` is not a valid status on the list, the one-time setup from MIGRATION.md hasn't been done. Tell the user exactly that and stop. Do not create the task with a default status; it would be invisible to triage.
 
@@ -58,6 +62,7 @@ The trailing `[<project-hint>]` is optional. Flush rules:
 
 - `name`: the text, minus the timestamp prefix and the trailing bracket hint.
 - `status`: `INBOX`.
+- `assignees`: `["75395581"]` (Andy), same as a direct capture.
 - `description`: `Source: fallback queue`, then `Source date: <line's date>` (preserves inbox aging across the outage), then `Project hint: <hint>` if the brackets were present.
 
 Skip silently if the file is missing or empty.

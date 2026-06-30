@@ -26,7 +26,8 @@ ClickUp as the user answers.
 - Sweep audit log: `/Users/andynelsen/Documents/Brian/10 Tasks/.sweep.log`
 - Gmail coverage marker: `/Users/andynelsen/Documents/Brian/10 Tasks/.gmail-triage-state.json` (written by `task-sweep-gmail`)
 - Fallback queue: `/Users/andynelsen/Documents/Brian/10 Tasks/.clickup-queue.md`
-- Config file: `/Users/andynelsen/Documents/Brian/10 Tasks/.clickup-config.yaml` (holds `archive_list_id` for the drop-at-triage action)
+- Config file: `/Users/andynelsen/Documents/Brian/10 Tasks/.clickup-config.yaml` (holds `archive_list_id` for the drop-at-triage action, `andy_user_id` for assignment)
+- Andy's ClickUp user ID: `75395581` (`andy_user_id`; SPEC.md Assignment rule)
 - System registry: `/Users/andynelsen/Documents/Brian/10 Tasks/.systems.yaml` (schema 3)
 
 ## Task location display
@@ -115,8 +116,11 @@ INBOX tasks in Personal List, aged per pre-flight rule.
   someday?" One at a time. Clarify → hand off to `task-clarify` for that task. Drop →
   move to Archive list with comment `dropped at triage`.
 - **8+ days old:** auto-snooze. Set status SOMEDAY, priority low, comment `auto-snoozed
-  from inbox after 8+ days`. Then tell the user: "Auto-snoozed N items that had been
-  sitting 8+ days. Reverse any you want active."
+  from inbox after 8+ days`. Apply the SPEC.md assign-if-unassigned rule on the same
+  `clickup_update_task`: the task's assignees are already in the pre-flight universe
+  fetch, so if that set is empty, add Andy (`assignees: ["75395581"]`); leave any existing
+  assignee alone. Then tell the user: "Auto-snoozed N items that had been sitting 8+ days.
+  Reverse any you want active."
 
 The 3-7 day tier is where the friction is. Be efficient: one task at a time, short
 questions.

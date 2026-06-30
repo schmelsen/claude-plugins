@@ -21,7 +21,8 @@ answers with a number (1-4) per task; the skill handles the ClickUp changes.
 - ClickUp tool prefix: `mcp__308e1c10-6390-455b-8516-d058aea4b668__clickup_*`
 - Personal List: `901103548796`
 - Technology space (Area folders): `90114184448`
-- Config file: `/Users/andynelsen/Documents/Brian/10 Tasks/.clickup-config.yaml` (holds `archive_list_id`)
+- Config file: `/Users/andynelsen/Documents/Brian/10 Tasks/.clickup-config.yaml` (holds `archive_list_id`, `andy_user_id`)
+- Andy's ClickUp user ID: `75395581` (`andy_user_id`; SPEC.md Assignment rule)
 - System registry: `/Users/andynelsen/Documents/Brian/10 Tasks/.systems.yaml` (schema 3; resolves list ids to Area / project names)
 
 ## Pre-flight
@@ -81,7 +82,10 @@ needs the full process-interviewer. Switch?" Hand off if yes.
 
 After the questions, apply via `clickup_update_task`: changed fields, rewritten
 `## Next action` section (full description rewrite, read-modify-write), "Last reviewed" =
-today. Comment: `stale-reviewed: <one-line summary of what changed>`.
+today. Also apply the SPEC.md assign-if-unassigned rule: the per-task `clickup_get_task`
+from pre-flight already carries the assignees, so if that set is empty, add Andy
+(`assignees: ["75395581"]`) on this same update; leave an existing assignee alone.
+Comment: `stale-reviewed: <one-line summary of what changed>`.
 
 ### Option 2: Bump only
 
