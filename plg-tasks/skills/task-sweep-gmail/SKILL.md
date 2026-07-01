@@ -75,6 +75,24 @@ a task candidate), never P4. A missed real email costs more than one extra inbox
    prospect, P2 instead so it surfaces as a task.
 7. Tie / genuinely unsure → P2.
 
+## Built-in ignores (always skip)
+
+Plugin-level skip patterns that ship with the skill and apply on every run, before and
+independent of the user's `.sweep-blacklist.yaml`. They exist for automated notification
+mail that is never an action item for Andy. Treat a built-in match exactly like a
+blacklist match: the thread never becomes a task. Built-in hits count toward the same
+`blacklisted` total in the report (do not invent a separate counter).
+
+Match against the subject, case-insensitive:
+
+- Privacy Request notifications from TrueVault Polaris. Patterns (regex, `re.IGNORECASE`):
+  - `/^\[TrueVault Polaris\]/` (e.g. "[TrueVault Polaris] New Privacy Request")
+  - `/(CCPA|privacy)\b.*request\b.*added to polaris/` (e.g. "CCPA Email Request Added to Polaris")
+
+Scoped deliberately to the TrueVault Polaris notification signatures, not to the phrase
+"privacy request" generally, so a real human email asking Andy to act on a privacy
+request still surfaces as a task.
+
 ## The run
 
 ### Pre-flight
@@ -108,6 +126,8 @@ mail seen on a prior run, not the read/archive state of the mail itself. Cap:
 For each thread, apply the decision order. Skip threads already present in state
 (`threads` map): never re-triage. Then for P1/P2 candidates:
 
+- Built-in ignore check (see "Built-in ignores" above) against the subject. Matches
+  drop, counted as blacklisted. Runs regardless of whether a user blacklist exists.
 - Blacklist check (`gmail_subject` against subject, `gmail_sender` against from,
   `any` against both). Matches drop, counted as blacklisted.
 - Fuzzy dedupe against the ClickUp corpus (shared convention: normalize, bigram

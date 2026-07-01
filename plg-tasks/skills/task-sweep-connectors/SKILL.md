@@ -87,6 +87,21 @@ chain after the morning briefing unless the user explicitly asks.
 6. Load the blacklist if present; parse `entries`, group by `scope`. Missing or empty
    file: proceed silently with an empty blacklist. Match semantics below.
 
+## Built-in ignores (always skip)
+
+Plugin-level skip patterns that ship with the skill and apply on every run, independent
+of the user's `.sweep-blacklist.yaml`. Gmail-subject built-ins (TrueVault Polaris
+Privacy Request notifications) are owned by task-sweep-gmail and enforced there; this
+skill does not scan Gmail. As a cross-source backstop, drop any extracted candidate
+whose `description` matches these patterns (regex, `re.IGNORECASE`), in case a Polaris
+notification surfaces via Drive or Slack:
+
+- `/\[TrueVault Polaris\]/`
+- `/(CCPA|privacy)\b.*request\b.*added to polaris/`
+
+Built-in matches drop the candidate and count toward the same `blacklisted` total as
+user-blacklist drops (Step 5 `blacklisted=` field, Pass 3 counting).
+
 ## Blacklist
 
 Two layers: inside subagent extraction (so the LLM skips items the user explicitly
@@ -222,8 +237,9 @@ or clarified into active tasks.
 
 ### Pass 3: blacklist backstop
 
-Apply the backstop filter. Count drops separately from dedupe. Frequent hits here mean
-the prompt injection isn't sticking and the pattern may need tightening.
+Apply the built-in ignores (see "Built-in ignores" above) and the user-blacklist
+backstop filter. Count drops separately from dedupe. Frequent hits here mean the prompt
+injection isn't sticking and the pattern may need tightening.
 
 ## Step 4: Create INBOX tasks
 

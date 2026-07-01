@@ -1,6 +1,6 @@
 {
   "name": "plg-tasks",
-  "version": "4.3.0",
+  "version": "4.4.0",
   "description": "ClickUp-backed task management for Andy, unified edition. Systems are Areas (Technology space folders); projects and workflows are lists inside them, each Area with an orphan Inbox list. Briefing, capture, two-level clarify, stale review, on-demand data-quality validation, Calendar/Drive/Slack connector sweep, Gmail sweep (formerly standalone gmail-triage), update, sweep blacklist, and system/project management with registry schema 3. Every task is owned by Andy: capture and sweeps assign him at creation, clarify/triage/review apply assign-if-unassigned. Required-field standard and enforcement model in SPEC.md. Legacy term for systems: meatballs (deprecated 2026-06).",
   "author": {
     "name": "Andy Nelsen"

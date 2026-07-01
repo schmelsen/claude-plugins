@@ -2,7 +2,7 @@
 
 The unified specification for Andy's task system. Every skill in this plugin conforms
 to this document. When a SKILL.md and this spec disagree, the spec wins and the skill
-needs a patch. Last revised 2026-06-30 (v4.3.0).
+needs a patch. Last revised 2026-07-01 (v4.4.0).
 
 ## Design principles
 
@@ -182,6 +182,24 @@ Retired in v4: `Documents/Brian/Inbox/preferences.md` and `triage-state.json` (m
 into `10 Tasks/` as dotfiles), `_inbox.md` task appends (file marked retired; ClickUp
 owns all capture).
 
+## Skip mechanisms
+
+Two tiers decide what a sweep drops before it can become a task. Both count toward the
+same `blacklisted` total in reports and the `.sweep.log`.
+
+1. **Built-in ignores.** Plugin-level skip patterns hardcoded in the sweep skills, active
+   on every run independent of any vault file. Reserved for automated notification mail
+   that is never an action item. Current set: TrueVault Polaris Privacy Request
+   notifications (subjects matching `/^\[TrueVault Polaris\]/` or
+   `/(CCPA|privacy)\b.*request\b.*added to polaris/`, case-insensitive), enforced on the
+   subject by task-sweep-gmail and as a description backstop by task-sweep-connectors.
+   Scoped to the Polaris notification signatures, not the phrase "privacy request"
+   generally, so a human email asking Andy to act on one still surfaces. Editing this set
+   means editing the sweep SKILL.md files and bumping the plugin version.
+2. **User blacklist.** `.sweep-blacklist.yaml`, managed by task-blacklist, matched by
+   scope. User-editable at runtime, no version bump. See task-blacklist for scopes and
+   match semantics.
+
 ## API and token economy
 
 These conventions exist to cap connector calls and context size. All skills follow them.
@@ -219,6 +237,17 @@ These conventions exist to cap connector calls and context size. All skills foll
 
 Missed schedules self-heal: the scheduler fires missed tasks at next app launch, and
 every scan's incremental window covers the full gap regardless.
+
+## v4.4.0 changes (2026-07-01)
+
+- **Built-in ignores** added as a plugin-level skip tier (new Skip mechanisms section).
+  Hardcoded in the sweep skills, active every run independent of `.sweep-blacklist.yaml`.
+  First entries: TrueVault Polaris Privacy Request notification subjects, enforced on the
+  subject by task-sweep-gmail and as a description backstop by task-sweep-connectors.
+- Scoped to the Polaris notification signatures (`/^\[TrueVault Polaris\]/`,
+  `/(CCPA|privacy)\b.*request\b.*added to polaris/`), not the phrase "privacy request"
+  generally, so a human email asking Andy to act on a privacy request still surfaces.
+- Built-in drops count toward the existing `blacklisted` total; no new counter.
 
 ## v4.3.0 changes (2026-06-30)
 
